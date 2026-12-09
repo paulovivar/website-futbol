@@ -1,5 +1,6 @@
 import { SectionHeading } from "@azogues/ui";
 import { getSiteSettings } from "@/lib/content/repository";
+import { SponsorshipForm } from "@/modules/forms/forms";
 import { ContentPage, pageMetadata } from "@/modules/pages/content-page";
 
 export const revalidate = 300;
@@ -22,9 +23,12 @@ export default async function PatrocinaPage() {
             </a>{" "}
             y te enviamos el dossier comercial.
           </p>
-          <p className="mt-2 text-sm text-muted">El formulario de patrocinio llega con la próxima entrega.</p>
         </section>
       ) : null}
+      <section aria-labelledby="propuesta" className="mt-12">
+        <SectionHeading id="propuesta">Envíanos tu propuesta</SectionHeading>
+        <SponsorshipForm />
+      </section>
     </ContentPage>
   );
 }

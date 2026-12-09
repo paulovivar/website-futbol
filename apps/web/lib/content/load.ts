@@ -98,7 +98,7 @@ const VISIBLE = visible();
 
 async function loadFromPostgres(url: string): Promise<Tables> {
   const sql = getClient(url);
-  // Las 30 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
+  // Las 32 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
   {
     const [
       settings,
@@ -131,11 +131,17 @@ async function loadFromPostgres(url: string): Promise<Tables> {
       products,
       sponsors,
       board,
+      pressKits,
+      pressKitFiles,
     ] = await Promise.all([
         sql`select site_name, default_seo_title, default_seo_desc, social_links, contact from cms.site_settings limit 1`,
         sql`select main_menu, footer_menu, mobile_bar from cms.navigation limit 1`,
         sql`select pinned_post_id, quick_links from cms.home limit 1`,
-        sql`select id, filename, mime_type, width, height, alt, credit from cms.media where mime_type like 'image/%'`,
+        // Imágenes, más los archivos de un kit de prensa publicado. Nunca otros
+        // documentos (p. ej. autorizaciones de menores; la RLS también los bloquea).
+        sql`select id, filename, mime_type, filesize, width, height, alt, credit from cms.media
+            where mime_type like 'image/%'
+               or id in (select f.media_id from cms.press_kit_files f join cms.press_kits k on k.id = f.press_kit_id where k.status = 'published')`,
         sql`select id, name, starts_on::text, ends_on::text, is_current from cms.seasons`,
         sql`select id, name, slug, kind, sort_order from cms.teams`,
         sql`select id, name, short_name, slug, crest_id, city, stadium, is_own_club from cms.clubs`,
@@ -188,6 +194,10 @@ async function loadFromPostgres(url: string): Promise<Tables> {
             from cms.sponsors where is_active`,
         sql`select id, person_id, position, starts_on::text, ends_on::text, sort_order
             from cms.board_members where ends_on is null or ends_on >= current_date`,
+        // Entrega 5
+        sql`select id, title, description, status, created_at from cms.press_kits where status = 'published'`,
+        sql`select f.press_kit_id, f.media_id, f.sort_order
+            from cms.press_kit_files f join cms.press_kits k on k.id = f.press_kit_id where k.status = 'published'`,
       ]);
 
     return {
@@ -221,6 +231,8 @@ async function loadFromPostgres(url: string): Promise<Tables> {
       products: [...products] as unknown as Tables["products"],
       sponsors: [...sponsors] as unknown as Tables["sponsors"],
       board_members: [...board] as unknown as Tables["board_members"],
+      press_kits: toIso([...pressKits], "created_at") as unknown as Tables["press_kits"],
+      press_kit_files: [...pressKitFiles] as unknown as Tables["press_kit_files"],
     };
   }
 }

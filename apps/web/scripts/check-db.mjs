@@ -59,7 +59,7 @@ try {
     "player_season_stats", "competitions", "phases", "matches", "match_events", "lineups", "standings",
     "categories", "tags", "posts", "post_tags", "post_people",
     "pages", "galleries", "gallery_items", "videos", "timeline_events", "academy_categories",
-    "products", "sponsors", "board_members",
+    "products", "sponsors", "board_members", "press_kits", "press_kit_files",
   ];
   for (const t of tables) {
     try {
@@ -90,6 +90,9 @@ try {
     ["hitos de historia en borrador", sql`select count(*)::int as n from cms.timeline_events where status <> 'published'`],
     ["productos en borrador", sql`select count(*)::int as n from cms.products where status <> 'published'`],
     ["patrocinadores inactivos", sql`select count(*)::int as n from cms.sponsors where not is_active`],
+    ["kits de prensa en borrador", sql`select count(*)::int as n from cms.press_kits where status <> 'published'`],
+    // Documentos que no son imagen ni parte de un kit publicado (p. ej. autorizaciones de menores).
+    ["documentos privados", sql`select count(*)::int as n from cms.media where mime_type not like 'image/%' and id not in (select media_id from cms.press_kit_files)`],
   ];
   for (const [label, query] of hiddenRows) {
     try {
@@ -101,7 +104,7 @@ try {
     }
   }
 
-  for (const t of ["people", "users", "form_submissions", "press_kits"]) {
+  for (const t of ["people", "users", "form_submissions"]) {
     try {
       await sql`select 1 from ${sql("cms." + t)} limit 1`;
       fail(`cms.${t} es legible y no debería serlo`);

@@ -12,6 +12,7 @@ import {
   type GallerySummary,
   type Page,
   type PageBlock,
+  type PressKit,
   type Product,
   type Sponsor,
   type TimelineEvent,
@@ -814,4 +815,39 @@ export async function getSponsors(): Promise<Sponsor[]> {
     .filter((s) => s.is_active)
     .sort((a, b) => SPONSOR_TIER_ORDER.indexOf(a.tier) - SPONSOR_TIER_ORDER.indexOf(b.tier) || a.sort_order - b.sort_order)
     .map((s) => ({ name: s.name, tier: s.tier, logoMono: logo(s.logo_mono_id), logoColor: logo(s.logo_color_id), websiteUrl: s.website_url }));
+}
+
+// ---------------------------------------------------------------------------
+// Entrega 5: sala de prensa
+// ---------------------------------------------------------------------------
+
+/** Kits de prensa publicados con sus archivos descargables (escudo, fotos, ficha). */
+export async function getPressKits(): Promise<PressKit[]> {
+  const t = await loadTables();
+  const media = index(t.media);
+  const base = process.env.MEDIA_BASE_URL?.replace(/\/$/, "");
+  return t.press_kits
+    .filter(isPublished)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((k) => ({
+      title: k.title,
+      description: k.description,
+      files: t.press_kit_files
+        .filter((f) => f.press_kit_id === k.id)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((f) => media.get(f.media_id))
+        .filter((m): m is MediaRow => m !== undefined)
+        .map((m) => ({
+          filename: m.filename,
+          url: base ? `${base}/${m.filename}` : null,
+          mimeType: m.mime_type,
+          sizeBytes: m.filesize ?? null,
+          description: m.alt ?? m.filename,
+        })),
+    }));
+}
+
+/** Slugs de las páginas editables visibles (para el sitemap). */
+export async function allPageSlugs(): Promise<string[]> {
+  return (await loadTables()).pages.filter(isVisible).map((p) => p.slug);
 }

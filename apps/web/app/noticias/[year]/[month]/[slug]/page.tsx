@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryBadge, Container, MediaImage } from "@azogues/ui";
+import { JsonLd } from "@/components/json-ld";
 import { RichText } from "@/components/rich-text";
 import { allPostParams, getPost, listPosts } from "@/lib/content/repository";
 import { formatDate } from "@/lib/format";
@@ -118,6 +119,19 @@ export default async function NoticiaPage({ params }: { params: Params }) {
 
           <ShareLinks url={`${siteUrl()}${post.href}`} title={post.title} />
         </div>
+        <JsonLd
+          data={{
+            "@type": "NewsArticle",
+            headline: post.title,
+            description: post.excerpt ?? undefined,
+            datePublished: post.publishedAt,
+            articleSection: post.category.name,
+            url: `${siteUrl()}${post.href}`,
+            image: post.image?.url ? [post.image.url] : undefined,
+            keywords: post.tags.length > 0 ? post.tags.map((t) => t.name).join(", ") : undefined,
+            publisher: { "@type": "SportsTeam", name: "Deportivo Azogues", logo: `${siteUrl()}/icon.svg` },
+          }}
+        />
       </Container>
 
       {related.length > 0 ? (

@@ -1,5 +1,6 @@
 import { SectionHeading } from "@azogues/ui";
 import { getSiteSettings } from "@/lib/content/repository";
+import { ContactForm } from "@/modules/forms/forms";
 import { ContentPage, pageMetadata } from "@/modules/pages/content-page";
 
 export const revalidate = 300;
@@ -51,7 +52,10 @@ export default async function ContactoPage() {
             </div>
           ) : null}
         </dl>
-        <p className="mt-4 text-sm text-muted">El formulario de contacto llega con la próxima entrega.</p>
+      </section>
+      <section aria-labelledby="formulario" className="mt-12">
+        <SectionHeading id="formulario">Formulario de contacto</SectionHeading>
+        <ContactForm />
       </section>
     </ContentPage>
   );

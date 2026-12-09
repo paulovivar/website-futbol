@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Marcador de posición: reemplazar por el escudo oficial del club. -->
+  <path d="M32 3 56 11v20c0 15-10 25-24 30C18 56 8 46 8 31V11Z" fill="#a3161e" stroke="#f4b400" stroke-width="3"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="22" fill="#fff">DA</text>
+</svg>

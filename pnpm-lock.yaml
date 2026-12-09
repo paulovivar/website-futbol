@@ -200,6 +200,9 @@ importers:
       '@azogues/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@azogues/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       next:
         specifier: 16.5.1
         version: 16.5.1(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -260,6 +263,19 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/validation:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@azogues/config':
+        specifier: workspace:*
+        version: link:../config
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -923,6 +939,9 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
@@ -1423,3 +1442,5 @@ snapshots:
   typescript@6.0.3: {}
 
   undici-types@8.9.0: {}
+
+  zod@4.6.7: {}

@@ -66,6 +66,14 @@
       {
         "href": "/legales/privacidad",
         "label": "Privacidad"
+      },
+      {
+        "href": "/legales/terminos",
+        "label": "Términos de uso"
+      },
+      {
+        "href": "/legales/cookies",
+        "label": "Cookies"
       }
     ],
     "mobile_bar": [
@@ -95,7 +103,8 @@
       "width": 512,
       "height": 512,
       "alt": "Escudo del Deportivo Azogues",
-      "credit": null
+      "credit": null,
+      "filesize": 18432
     },
     {
       "id": "2ddc8f94-9a0c-4e00-8b74-cadb9f284eb1",
@@ -104,7 +113,8 @@
       "width": 1920,
       "height": 1080,
       "alt": "Vista panorámica del estadio Jorge Andrade Cantos lleno",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 284113
     },
     {
       "id": "becc65bf-361f-43e7-a31a-99f5d18726c5",
@@ -113,7 +123,8 @@
       "width": 800,
       "height": 1000,
       "alt": "Andrés Quizhpi con el uniforme de arquero",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 91877
     },
     {
       "id": "1560e1a3-9755-4d48-b6ac-83726fe3ba0b",
@@ -122,7 +133,8 @@
       "width": 800,
       "height": 1000,
       "alt": "Christian Vintimilla con la camiseta del club",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 94108
     },
     {
       "id": "034f8243-8953-47d7-9b04-e846775b3951",
@@ -131,7 +143,8 @@
       "width": 800,
       "height": 1000,
       "alt": "Danny Cabrera con la camiseta del club",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 96220
     },
     {
       "id": "d9d4ec15-5f74-495a-bc7a-bdd116895358",
@@ -140,7 +153,8 @@
       "width": 1600,
       "height": 900,
       "alt": "Juveniles de la cantera durante un entrenamiento",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 176002
     },
     {
       "id": "ac0d4d19-b39d-4fc1-9700-d675f262c632",
@@ -149,7 +163,8 @@
       "width": 1920,
       "height": 1280,
       "alt": "Jefferson Loja remata para el 1-0 ante Deportivo Paute",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 225610
     },
     {
       "id": "c07ea19f-3f12-48a1-baea-a9358ba6daf0",
@@ -158,7 +173,8 @@
       "width": 1920,
       "height": 1280,
       "alt": "Danny Cabrera celebra el primer gol ante Unión Cañari",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 231904
     },
     {
       "id": "a3ef46c0-153f-454f-877d-a7fa8d75ac90",
@@ -167,7 +183,8 @@
       "width": 1920,
       "height": 1280,
       "alt": "La hinchada guacamaya en la tribuna principal",
-      "credit": "Daniela Rivera"
+      "credit": "Daniela Rivera",
+      "filesize": 219773
     },
     {
       "id": "d5b1a91c-aa6f-4fcb-87e9-d1be19602256",
@@ -176,7 +193,8 @@
       "width": 400,
       "height": 160,
       "alt": "Logo de Cooperativa Cañari de Ahorro",
-      "credit": null
+      "credit": null,
+      "filesize": 8410
     },
     {
       "id": "6a69a078-26e0-4670-bc93-a79eef6c4b3c",
@@ -185,7 +203,8 @@
       "width": 400,
       "height": 160,
       "alt": "Logo de Cooperativa Cañari de Ahorro",
-      "credit": null
+      "credit": null,
+      "filesize": 5930
     },
     {
       "id": "543cb3cf-a347-4447-a296-61e4e49ab5c8",
@@ -194,7 +213,8 @@
       "width": 400,
       "height": 160,
       "alt": "Logo de Ferretería El Guacamayo",
-      "credit": null
+      "credit": null,
+      "filesize": 8840
     },
     {
       "id": "e853389b-171c-46aa-a20d-89e40e2b1cdc",
@@ -203,6 +223,17 @@
       "width": 400,
       "height": 160,
       "alt": "Logo de Ferretería El Guacamayo",
+      "credit": null,
+      "filesize": 6120
+    },
+    {
+      "id": "bc0fc552-b404-47ff-85e1-9c0771473292",
+      "filename": "kit-prensa-2026.zip",
+      "mime_type": "application/zip",
+      "filesize": 4821330,
+      "width": null,
+      "height": null,
+      "alt": null,
       "credit": null
     }
   ],
@@ -2153,21 +2184,6 @@
       "published_at": "2026-03-01T12:00:00+00:00"
     },
     {
-      "id": "dbc8e1ab-592c-4417-9531-211fc5f77f49",
-      "title": "Política de privacidad",
-      "slug": "legales/privacidad",
-      "blocks": [
-        {
-          "text": "Texto de ejemplo. Reemplazar por la política revisada conforme a la LOPDP.",
-          "type": "text"
-        }
-      ],
-      "seo_title": "Política de privacidad — Deportivo Azogues",
-      "seo_description": null,
-      "status": "draft",
-      "published_at": null
-    },
-    {
       "id": "9e972a79-345f-409a-b696-1ce5a0ff229e",
       "title": "Patrocina al club",
       "slug": "patrocinadores/patrocina",
@@ -2206,6 +2222,153 @@
       "seo_description": "Espacios y niveles de patrocinio.",
       "status": "published",
       "published_at": "2026-03-01T12:00:00+00:00"
+    },
+    {
+      "id": "dbc8e1ab-592c-4417-9531-211fc5f77f49",
+      "title": "Política de privacidad",
+      "slug": "legales/privacidad",
+      "blocks": [
+        {
+          "text": "Texto de ejemplo: debe revisarlo el asesor legal del club antes de publicarse.",
+          "type": "text"
+        },
+        {
+          "text": "Responsable",
+          "type": "heading"
+        },
+        {
+          "text": "Deportivo Azogues, Azogues, Cañar, Ecuador. Para cualquier asunto de privacidad escribe a la dirección de contacto general que figura en este sitio.",
+          "type": "text"
+        },
+        {
+          "text": "Qué datos tratamos",
+          "type": "heading"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Los que nos envías en los formularios de contacto, patrocinio y acreditación: nombre, correo, teléfono, organización y mensaje.",
+            "Estadísticas de visita anónimas y sin cookies (Plausible Analytics): página vista, país y tipo de dispositivo. No identifican a nadie."
+          ]
+        },
+        {
+          "text": "Para qué los usamos",
+          "type": "heading"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Responder tu mensaje o solicitud.",
+            "Gestionar acreditaciones de prensa y propuestas de patrocinio.",
+            "Mejorar el sitio con estadísticas agregadas."
+          ]
+        },
+        {
+          "text": "Con quién los compartimos",
+          "type": "heading"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Resend: envía a nuestro correo los formularios que completas.",
+            "Cloudflare Turnstile: comprueba que el formulario lo envía una persona y no un programa automático."
+          ]
+        },
+        {
+          "text": "Cuánto tiempo los guardamos",
+          "type": "heading"
+        },
+        {
+          "text": "Los mensajes se conservan en el correo del club el tiempo necesario para atender la solicitud.",
+          "type": "text"
+        },
+        {
+          "text": "Tus derechos",
+          "type": "heading"
+        },
+        {
+          "text": "Según la Ley Orgánica de Protección de Datos Personales puedes pedir acceso, rectificación, actualización, eliminación, oposición y portabilidad de tus datos escribiendo al correo de contacto general.",
+          "type": "text"
+        },
+        {
+          "text": "Menores de edad",
+          "type": "heading"
+        },
+        {
+          "text": "No publicamos datos de jugadores menores de la cantera sin autorización escrita de sus representantes.",
+          "type": "text"
+        }
+      ],
+      "seo_title": "Política de privacidad — Deportivo Azogues",
+      "seo_description": "Cómo trata el club los datos personales.",
+      "status": "published",
+      "published_at": "2026-12-09T12:00:00.000Z"
+    },
+    {
+      "id": "44dcd813-23c2-4f7f-85c6-c13005252e7b",
+      "title": "Términos de uso",
+      "slug": "legales/terminos",
+      "blocks": [
+        {
+          "text": "Texto de ejemplo: debe revisarlo el asesor legal del club antes de publicarse.",
+          "type": "text"
+        },
+        {
+          "text": "Uso del sitio",
+          "type": "heading"
+        },
+        {
+          "text": "Este es el sitio oficial del Deportivo Azogues. Su contenido es informativo y puede cambiar sin aviso.",
+          "type": "text"
+        },
+        {
+          "text": "Propiedad intelectual",
+          "type": "heading"
+        },
+        {
+          "text": "El escudo, los textos, las fotos y los videos son del club o de sus autores. Para usarlos con fines periodísticos, solicita el kit de prensa en la Sala de prensa.",
+          "type": "text"
+        },
+        {
+          "text": "Enlaces externos",
+          "type": "heading"
+        },
+        {
+          "text": "Los enlaces a otros sitios (patrocinadores, redes sociales, venta de entradas) son de responsabilidad de sus titulares.",
+          "type": "text"
+        }
+      ],
+      "seo_title": "Términos de uso — Deportivo Azogues",
+      "seo_description": "Condiciones de uso del sitio oficial.",
+      "status": "published",
+      "published_at": "2026-12-09T12:00:00.000Z"
+    },
+    {
+      "id": "ac24c483-9539-4a6c-8da9-3ec99ac9c0b8",
+      "title": "Cookies",
+      "slug": "legales/cookies",
+      "blocks": [
+        {
+          "text": "Texto de ejemplo: debe revisarlo el asesor legal del club antes de publicarse.",
+          "type": "text"
+        },
+        {
+          "text": "Este sitio no usa cookies propias ni de publicidad. Por eso no te mostramos un aviso de cookies.",
+          "type": "text"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Estadísticas: Plausible Analytics, que no usa cookies ni guarda datos personales.",
+            "Videos: el reproductor de YouTube solo se carga si pulsas reproducir, desde youtube-nocookie.com.",
+            "Formularios: Cloudflare Turnstile puede usar datos técnicos del navegador solo para distinguir personas de programas automáticos."
+          ]
+        }
+      ],
+      "seo_title": "Cookies — Deportivo Azogues",
+      "seo_description": "Qué cookies usa el sitio (ninguna propia).",
+      "status": "published",
+      "published_at": "2026-12-09T12:00:00.000Z"
     }
   ],
   "galleries": [
@@ -2513,6 +2676,27 @@
       "position": "Vicepresidenta",
       "starts_on": "2025-01-01",
       "ends_on": null,
+      "sort_order": 2
+    }
+  ],
+  "press_kits": [
+    {
+      "id": "15bfe5f3-357c-40b9-9f35-bf942e4fe101",
+      "title": "Kit de prensa 2026",
+      "description": "Escudo en alta resolución, fotos oficiales del plantel y ficha del club.",
+      "status": "published",
+      "created_at": "2026-12-07T21:26:10.978Z"
+    }
+  ],
+  "press_kit_files": [
+    {
+      "press_kit_id": "15bfe5f3-357c-40b9-9f35-bf942e4fe101",
+      "media_id": "3b4daf40-0d58-43bc-92dd-12cd64841cd2",
+      "sort_order": 1
+    },
+    {
+      "press_kit_id": "15bfe5f3-357c-40b9-9f35-bf942e4fe101",
+      "media_id": "bc0fc552-b404-47ff-85e1-9c0771473292",
       "sort_order": 2
     }
   ]

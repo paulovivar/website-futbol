@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
+import { Analytics } from "@/components/analytics";
+import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { MobileBar } from "@/components/mobile-bar";
@@ -29,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: settings.default_seo_title ?? settings.site_name, template: `%s · ${settings.site_name}` },
     description: settings.default_seo_desc ?? undefined,
     openGraph: { siteName: settings.site_name, locale: "es_EC", type: "website" },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -57,6 +60,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SponsorStrip sponsors={sponsors} />
         <SiteFooter siteName={settings.site_name} settings={settings} items={navigation.footer_menu} mainItems={navigation.main_menu} />
         <MobileBar items={navigation.mobile_bar} moreItems={[...navigation.main_menu, ...navigation.footer_menu]} />
+        <JsonLd
+          data={{
+            "@type": "SportsTeam",
+            name: settings.site_name,
+            sport: "Soccer",
+            url: siteUrl(),
+            logo: `${siteUrl()}/icon.svg`,
+            location: { "@type": "Place", name: "Azogues, Cañar, Ecuador" },
+            sameAs: Object.values(settings.social_links).filter((u) => /^https:\/\//.test(u)),
+          }}
+        />
+        <Analytics />
       </body>
     </html>
   );

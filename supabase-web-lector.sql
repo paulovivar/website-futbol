@@ -14,8 +14,8 @@
 --   alter role web_lector with password '<contraseña larga y aleatoria>';
 --
 -- Cada tabla nueva que lea el sitio necesita aquí su GRANT y su política.
--- Siguen fuera, a propósito: users, form_submissions, press_kits y
--- press_kit_files (la sala de prensa llega en la Entrega 5).
+-- Siguen fuera, a propósito: users y form_submissions. Los formularios del
+-- sitio NO escriben en la base: envían un correo (ver apps/web/lib/forms).
 -- =====================================================================
 
 create role web_lector with login noinherit nocreatedb nocreaterole nobypassrls connection limit 20;
@@ -118,6 +118,17 @@ create policy web_lector_lee on cms.sponsors      for select to web_lector using
 create policy web_lector_lee on cms.board_members for select to web_lector using (ends_on is null or ends_on >= current_date);
 -- Fotos de una galería: heredan la visibilidad de la galería.
 create policy web_lector_lee on cms.gallery_items for select to web_lector using (exists (select 1 from cms.galleries g where g.id = gallery_id));
+
+-- ---------------------------------------------------------------------
+-- Entrega 5: sala de prensa (kit descargable). El tamaño del archivo se
+-- muestra junto al enlace de descarga.
+-- ---------------------------------------------------------------------
+grant select (id, title, description, status, created_at) on cms.press_kits to web_lector;
+grant select on cms.press_kit_files to web_lector;
+grant select (filesize) on cms.media to web_lector;
+
+create policy web_lector_lee on cms.press_kits for select to web_lector using (status = 'published');
+create policy web_lector_lee on cms.press_kit_files for select to web_lector using (exists (select 1 from cms.press_kits k where k.id = press_kit_id));
 
 -- ---------------------------------------------------------------------
 -- Personas: el rol NO lee cms.people; lee esta vista, que ya filtra lo

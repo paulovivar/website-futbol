@@ -84,3 +84,15 @@ export function ageOn(birthDate: string, reference = new Date()): number {
   if (beforeBirthday) age -= 1;
   return age;
 }
+
+/** Tamaño de archivo legible: 4,6 MB, 18 kB. */
+export function formatBytes(bytes: number): string {
+  const units = ["B", "kB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)} ${units[unit]}`;
+}

@@ -13,7 +13,7 @@ const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   // Los paquetes del monorepo se publican como TypeScript fuente.
-  transpilePackages: ["@azogues/ui", "@azogues/domain"],
+  transpilePackages: ["@azogues/ui", "@azogues/domain", "@azogues/validation"],
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

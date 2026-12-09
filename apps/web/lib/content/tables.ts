@@ -44,6 +44,7 @@ export interface MediaRow {
   id: string;
   filename: string;
   mime_type: string;
+  filesize?: number | null;
   width: number | null;
   height: number | null;
   alt: string | null;
@@ -330,6 +331,22 @@ export interface BoardMemberRow {
   sort_order: number;
 }
 
+// Entrega 5 ------------------------------------------------------------------
+
+export interface PressKitRow {
+  id: string;
+  title: string;
+  description: string | null;
+  status: ContentStatus;
+  created_at: string;
+}
+
+export interface PressKitFileRow {
+  press_kit_id: string;
+  media_id: string;
+  sort_order: number;
+}
+
 export interface Tables {
   site_settings: SiteSettingsRow;
   navigation: NavigationRow;
@@ -361,4 +378,6 @@ export interface Tables {
   products: ProductRow[];
   sponsors: SponsorRow[];
   board_members: BoardMemberRow[];
+  press_kits: PressKitRow[];
+  press_kit_files: PressKitFileRow[];
 }

@@ -14,10 +14,10 @@ cómo poner el sitio en marcha, conectarlo a Supabase y **probarlo paso a paso**
 | 2 | **D. Partidos y tabla** | Lista para revisión del club |
 | 3 | **A. Portada** | Lista para revisión del club |
 | 4 | **B. Club**, **F. Multimedia**, **G. Cantera**, **H. Afición**, **I. Patrocinadores** | Lista para revisión del club (textos de ejemplo por validar) |
-| 5 | SEO, analítica y formularios | Pendiente |
+| 5 | Formularios, **sala de prensa**, páginas legales, búsqueda, SEO y analítica | Lista para revisión del club (textos legales por revisar) |
 
-Las secciones aún no construidas aparecen en el menú como «(próximamente)» y no
-llevan a ninguna página.
+El MVP está completo. Un enlace del CMS a una ruta que no existe aparece como
+«(próximamente)» y no lleva a ninguna página.
 
 > **Diseño provisional.** Colores, tipografía y el escudo «DA» son provisionales
 > hasta que la directiva apruebe el manual de marca. Se cambian solo en
@@ -139,7 +139,9 @@ En un proyecto vacío, ejecuta en el SQL Editor, en este orden:
 2. [supabase-seed.sql](supabase-seed.sql): datos de ejemplo (ficticios).
 3. [supabase-seed-entrega4.sql](supabase-seed-entrega4.sql): páginas de ejemplo de
    la Entrega 4 (identidad, contacto, formación, hinchas, patrocinio).
-4. [supabase-web-lector.sql](supabase-web-lector.sql): rol de solo lectura.
+4. [supabase-seed-entrega5.sql](supabase-seed-entrega5.sql): páginas legales y
+   enlaces del pie (Entrega 5).
+5. [supabase-web-lector.sql](supabase-web-lector.sql): rol de solo lectura.
 
 No expongas el esquema `cms` en la Data API (Settings → API → Exposed schemas).
 
@@ -152,8 +154,9 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 
 ### 4.1 Navegación general
 
-- [ ] En escritorio, las 7 entradas del menú superior son enlaces. En el pie, solo
-  **Sala de prensa** y **Privacidad** aparecen como «(próximamente)» (Entrega 5).
+- [ ] En escritorio, las 7 entradas del menú superior y todos los enlaces del pie
+  (Sala de prensa, Contacto, Privacidad, Términos, Cookies) funcionan.
+- [ ] La lupa de la cabecera (también en móvil) abre `/buscar`.
 - [ ] Sobre el pie de **todas** las páginas aparece la franja de patrocinadores.
 - [ ] En móvil (ancho de 375 px), aparece la barra inferior fija con Inicio,
   Partidos, Noticias, Equipo y «Más». «Más» despliega las demás secciones.
@@ -264,20 +267,69 @@ Los textos de Identidad, Contacto, Formación, Hinchas y Patrocina al club son
   aparece en ningún lado. `/patrocinadores/patrocina` muestra espacios, niveles
   y el correo comercial.
 
-### 4.7 Privacidad y reglas de publicación
+### 4.7 Formularios, sala de prensa, búsqueda y SEO (Entrega 5)
+
+**Formularios** (`/club/contacto`, `/patrocinadores/patrocina`, `/prensa`):
+
+- [ ] Sin claves, en `dev` el formulario avisa «Modo demostración»: valida todo
+  pero no envía correos. Con `next start` (producción) responde «no disponible»
+  salvo que `FORMS_DEMO=true`.
+- [ ] Enviar vacío: mensaje «Revisa los campos marcados», cada campo dice su error
+  y el foco salta al primero.
+- [ ] Corregir solo un campo y reenviar: lo escrito no se pierde.
+- [ ] Envío válido: mensaje de confirmación y el foco va a él.
+- [ ] La casilla de privacidad es obligatoria y enlaza a `/legales/privacidad`.
+- [ ] Con claves reales (ver «Formularios en producción»), el correo llega al
+  buzón del área (`general`, `prensa` o `comercial` de `site_settings.contact`)
+  y «Responder» contesta a quien escribió.
+
+**Sala de prensa** (`/prensa`): últimos comunicados, kit de prensa con tipo y
+tamaño de cada archivo (la descarga se activa con `MEDIA_BASE_URL`) y formulario
+de acreditación.
+
+**Legales:** `/legales/privacidad`, `/legales/terminos` y `/legales/cookies`
+son **textos de ejemplo**: debe revisarlos el asesor legal del club (LOPDP).
+
+**Búsqueda** (`/buscar`): `guaman` encuentra a «Luis Guamán» (sin tildes),
+`tambo` el próximo partido. Busca en noticias, primer equipo, partidos,
+galerías, videos, cantera y páginas. Los resultados no se indexan (`noindex`).
+
+**SEO y analítica:**
+
+- [ ] `/sitemap.xml` lista todas las páginas públicas (no las búsquedas, ni
+  borradores, ni noticias programadas).
+- [ ] `/robots.txt` permite todo; con `SITE_NOINDEX=true` (staging) lo bloquea.
+- [ ] Al compartir una página sin foto propia sale `/opengraph-image` (1200×630).
+- [ ] En el código fuente: JSON-LD `SportsTeam` en todas las páginas,
+  `NewsArticle` en cada noticia y `SportsEvent` en cada partido.
+- [ ] Plausible solo se carga si existe `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`. No usa
+  cookies, por eso el sitio no muestra aviso de cookies.
+
+#### Formularios en producción
+
+Variables en el servidor (nunca en el repositorio ni en un chat):
+`RESEND_API_KEY`, `FORMS_FROM` (remitente con dominio verificado en Resend),
+`TURNSTILE_SECRET_KEY` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Cloudflare Turnstile).
+El sitio **no guarda** los formularios en la base: los envía por correo. Cada IP
+puede enviar 5 formularios válidos cada 10 minutos.
+
+### 4.8 Privacidad y reglas de publicación
 
 Todos estos casos están en los datos de ejemplo **a propósito**:
 
 | Caso | URL | Esperado |
 | --- | --- | --- |
 | Noticia en borrador | `/noticias/2026/12/danny-cabrera-renueva-hasta-2027` | 404, y no aparece en ningún listado |
-| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.8) |
+| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.9) |
 | Jugador menor publicado (Sub-17) | `/equipo/jugadores/mateo-guaman` | 404: los menores no aparecen en el primer equipo |
 | Jugador menor en borrador | `/equipo/jugadores/joel-sinchi` | 404 |
 | Directivo (no es del primer equipo) | `/equipo/jugadores/hernan-palacios` | 404 |
 | Staff abierto como jugador | `/equipo/jugadores/fernando-ullauri` | Redirige a `/equipo/cuerpo-tecnico/fernando-ullauri` |
 | Juveniles de la cantera | `/cantera/sub-17` | Solo entrenadores; ningún jugador menor |
-| Página en borrador | `/legales/privacidad` | 404 (llega con la Entrega 5) |
+| Página legal inexistente | `/legales/otra` | 404 |
+| Autorización firmada de un menor (PDF) | `/prensa` | No aparece: solo se listan los archivos del kit de prensa |
+| Búsqueda de un menor | `/buscar?q=mateo` | Sin resultados del primer equipo |
+| Búsqueda de una noticia programada | `/buscar?q=convocatoria` | No aparece hasta su hora |
 | Hitos de historia en borrador | `/club/historia` | No aparecen «Descenso a Segunda Categoría» ni «Lanzamiento del sitio» |
 | Producto en borrador | `/aficion/tienda` | No aparece «Gorra oficial» |
 | Patrocinador inactivo | `/patrocinadores` y pie | No aparece «Transportes del Austro» |
@@ -285,9 +337,10 @@ Todos estos casos están en los datos de ejemplo **a propósito**:
 
 - [ ] Con Supabase conectado, `pnpm db:check` confirma que el rol del sitio no
   puede leer borradores (noticias, páginas, historia, productos), patrocinadores
-  inactivos, fechas de nacimiento de menores, usuarios, formularios ni el kit de prensa.
+  inactivos, kits de prensa en borrador, documentos privados (autorizaciones),
+  fechas de nacimiento de menores, usuarios ni formularios.
 
-### 4.8 Actualización del contenido (solo con Supabase conectado)
+### 4.9 Actualización del contenido (solo con Supabase conectado)
 
 Las páginas se regeneran solas cada cierto tiempo (ISR): **1 minuto** en
 Partidos y **5 minutos** en el resto. Prueba con `build` + `start`:
@@ -302,7 +355,7 @@ En modo `dev` el cambio se ve al recargar, sin esperar.
 > Hoy los cambios se hacen en el Table Editor. El panel de redacción (Payload
 > CMS) y la revalidación inmediata al publicar llegan con la fase F2 de plan.md.
 
-### 4.9 Accesibilidad (WCAG 2.2 AA)
+### 4.10 Accesibilidad (WCAG 2.2 AA)
 
 - [ ] Con **Tab** desde el inicio, el primer elemento es «Saltar al contenido»,
   y el foco siempre es visible (contorno amarillo).
@@ -329,14 +382,18 @@ En modo `dev` el cambio se ve al recargar, sin esperar.
 ```text
 apps/web/                 Sitio público (Next.js 16, App Router)
   app/                    Rutas: noticias/, equipo/, partidos/, club/, multimedia/,
-                          cantera/, aficion/, patrocinadores/
+                          cantera/, aficion/, patrocinadores/, prensa/, legales/,
+                          buscar/, sitemap.ts, robots.ts, opengraph-image.tsx
   modules/                Código por módulo: news/, team/, matches/, home/, media/,
-                          sponsors/, pages/ (páginas editables y portadas de sección)
+                          sponsors/, pages/ (páginas editables y portadas de sección),
+                          forms/ (formularios accesibles)
   components/             Cabecera, pie, menús, texto enriquecido, bloques de página
-  lib/content/            Acceso a datos: load.ts (Supabase o JSON) y repository.ts
+  lib/content/            Acceso a datos: load.ts (Supabase o JSON), repository.ts y search.ts
+  lib/forms/              Server Action, Turnstile, envío con Resend
   scripts/check-db.mjs    Diagnóstico de conexión
 packages/domain/          Tipos y reglas del núcleo (partido, persona, noticia…)
 packages/ui/              Sistema de diseño: tokens.css y componentes base
+packages/validation/      Esquemas Zod de los formularios
 packages/config/          Configuración compartida de TypeScript
 assets/seed/cms.json      Copia de los datos de ejemplo (modo sin base de datos)
 supabase-*.sql            Esquema, datos de ejemplo y rol de solo lectura
@@ -357,6 +414,7 @@ cambie la fuente de datos.
 | `EMAXCONNSESSION max clients reached in session mode` | Se agotaron las 15 conexiones del Session pooler. El sitio usa 1 conexión por proceso ([load.ts](apps/web/lib/content/load.ts)); si aparece, revisa que no haya otros procesos (otro `dev`, scripts) conectados a la vez. |
 | `permission denied for table …` | Una página nueva lee una tabla sin permiso para `web_lector`: añade el `GRANT` y la política en `supabase-web-lector.sql` y aplícalos. |
 | URL inválida | La contraseña tiene `@ : / # ?`. Usa la contraseña hexadecimal del paso 3.1. |
+| El formulario dice «no disponible» | Producción sin claves de Resend/Turnstile. Configúralas o, en staging, usa `FORMS_DEMO=true`. |
 | El build falla con Supabase pero no sin él | Ejecuta `pnpm db:check`: el build lee la base para pre-generar las páginas. |
 | No se ven cambios hechos en Supabase | Espera el tiempo de ISR (1 o 5 min) y recarga dos veces, o usa `dev`. |
 | Las imágenes salen como bloques rojos con «DA» | Es la imagen de respaldo: falta `MEDIA_BASE_URL` (los medios llegan con el CMS). |
@@ -366,8 +424,12 @@ cambie la fuente de datos.
 - **Imágenes reales:** no hay medios cargados; se muestran las imágenes de respaldo de marca.
 - **Textos institucionales:** identidad, himno, formación, hinchas y patrocinio son
   de ejemplo. El palmarés y las figuras se publican cuando el club los valide.
-- **Formularios** (contacto, patrocinio, acreditación), **sala de prensa** y
-  **páginas legales**: Entrega 5. Mientras tanto se muestran los correos.
+- **Formularios:** necesitan las claves de Resend y Turnstile; sin ellas no envían.
+- **Textos legales:** son una base de trabajo; los debe revisar el asesor legal.
+- **Escudo:** `app/icon.svg` es un marcador «DA»; reemplazar por el oficial.
+- **Búsqueda:** recorre el contenido en memoria; suficiente para cientos de
+  noticias. Con miles, pasar a búsqueda de texto de Postgres.
+- **Límite de envíos:** en memoria, válido para un solo contenedor.
 - **Videos:** los IDs de YouTube de ejemplo no existen.
 - **Cantera:** sin fichas de juveniles (V2, con autorización de los representantes).
 - **Tienda:** catálogo sin compra en línea (V3). El minuto a minuto en vivo y la

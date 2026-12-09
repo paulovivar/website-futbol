@@ -339,6 +339,24 @@ export interface Sponsor {
   websiteUrl: string | null;
 }
 
+// Entrega 5 ------------------------------------------------------------------
+
+export interface PressKitFile {
+  /** Nombre del archivo tal como se descarga. */
+  filename: string;
+  /** null mientras no exista almacenamiento de medios configurado. */
+  url: string | null;
+  mimeType: string;
+  sizeBytes: number | null;
+  description: string;
+}
+
+export interface PressKit {
+  title: string;
+  description: string | null;
+  files: PressKitFile[];
+}
+
 export const SPONSOR_TIER_ORDER: readonly SponsorTier[] = ["principal", "oficial", "colaborador"];
 
 export const SPONSOR_TIER_LABEL: Record<SponsorTier, string> = {
