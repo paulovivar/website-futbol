@@ -3,7 +3,7 @@
  * Es la frontera entre el origen de datos y el resto del sitio: cuando llegue
  * Payload (F2), solo cambia quién llena estas tablas.
  */
-import type { ContentStatus, MatchStatus, PlayerPosition, RichText, SquadRole } from "@azogues/domain";
+import type { ContentStatus, MatchEventType, MatchStatus, PlayerPosition, RichText, SquadRole } from "@azogues/domain";
 
 export interface MenuItem {
   href: string;
@@ -101,10 +101,29 @@ export interface PlayerSeasonStatsRow {
   red_cards: number;
 }
 
+export interface CompetitionRow {
+  id: string;
+  name: string;
+  slug: string;
+  category: string | null;
+  regulations: RichText | null;
+}
+
+export interface PhaseRow {
+  id: string;
+  competition_id: string;
+  season_id: string;
+  name: string;
+  format: string | null;
+  sort_order: number;
+}
+
 export interface MatchRow {
   id: string;
   slug: string;
+  phase_id: string;
   season_id: string;
+  team_id: string;
   home_club_id: string;
   away_club_id: string;
   kickoff_at: string | null;
@@ -113,8 +132,23 @@ export interface MatchRow {
   match_status: MatchStatus;
   home_score: number | null;
   away_score: number | null;
+  preview: RichText | null;
+  report: RichText | null;
+  tickets_url: string | null;
   status: ContentStatus;
   published_at: string | null;
+}
+
+export interface MatchEventRow {
+  id: string;
+  match_id: string;
+  minute: number;
+  added_time: number | null;
+  event_type: MatchEventType;
+  club_id: string;
+  person_id: string | null;
+  player_name: string | null;
+  note: string | null;
 }
 
 export interface LineupRow {
@@ -122,6 +156,24 @@ export interface LineupRow {
   person_id: string;
   is_starter: boolean;
   shirt_number: number | null;
+  position: PlayerPosition | null;
+  is_captain: boolean;
+  sort_order: number;
+}
+
+export interface StandingRowDb {
+  phase_id: string;
+  club_id: string;
+  position: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goals_for: number;
+  goals_against: number;
+  goal_difference: number;
+  points: number;
+  updated_at: string | null;
 }
 
 export interface CategoryRow {
@@ -173,8 +225,12 @@ export interface Tables {
   people: PersonRow[];
   squad_memberships: SquadMembershipRow[];
   player_season_stats: PlayerSeasonStatsRow[];
+  competitions: CompetitionRow[];
+  phases: PhaseRow[];
   matches: MatchRow[];
+  match_events: MatchEventRow[];
   lineups: LineupRow[];
+  standings: StandingRowDb[];
   categories: CategoryRow[];
   tags: TagRow[];
   posts: PostRow[];

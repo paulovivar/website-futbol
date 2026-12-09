@@ -42,6 +42,7 @@ export interface Club {
   shortName: string;
   slug: string;
   isOwnClub: boolean;
+  crest: MediaAsset | null;
 }
 
 export interface PersonSummary {
@@ -86,15 +87,128 @@ export interface PlayerSeasonStats {
 export interface MatchSummary {
   slug: string;
   seasonName: string;
+  /** Ruta pública: /partidos/[temporada]/[slug] */
+  href: string;
   homeClub: Club;
   awayClub: Club;
+  /** null = fecha y hora por confirmar. */
   kickoffAt: string | null;
   venue: string | null;
   matchday: string | null;
   status: MatchStatus;
   homeScore: number | null;
   awayScore: number | null;
+  competition: { name: string; slug: string } | null;
+  phaseName: string | null;
+  ticketsUrl: string | null;
 }
+
+export type MatchEventType =
+  | "goal"
+  | "penalty_goal"
+  | "own_goal"
+  | "yellow_card"
+  | "second_yellow"
+  | "red_card"
+  | "sub_in"
+  | "sub_out";
+
+export interface MatchEvent {
+  minute: number;
+  addedTime: number | null;
+  type: MatchEventType;
+  side: "home" | "away";
+  /** Nombre a mostrar; los menores aparecen sin nombre (LOPDP). */
+  playerName: string;
+  /** Solo si la persona tiene ficha pública en el módulo C. */
+  personSlug: string | null;
+  note: string | null;
+}
+
+export interface LineupEntry {
+  playerName: string;
+  personSlug: string | null;
+  shirtNumber: number | null;
+  position: PlayerPosition | null;
+  isCaptain: boolean;
+}
+
+export interface MatchDetail extends MatchSummary {
+  preview: RichText | null;
+  report: RichText | null;
+  events: MatchEvent[];
+  /** Alineación del equipo propio; vacía si aún no se publica. */
+  lineup: { starters: LineupEntry[]; bench: LineupEntry[] };
+}
+
+export interface CompetitionPhase {
+  id: string;
+  name: string;
+  format: string | null;
+  seasonName: string;
+}
+
+export interface Competition {
+  name: string;
+  slug: string;
+  category: string | null;
+  regulations: RichText | null;
+  phases: CompetitionPhase[];
+}
+
+export interface StandingRow {
+  position: number;
+  club: Club;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  points: number;
+}
+
+export interface StandingsTable {
+  competition: { name: string; slug: string };
+  phase: CompetitionPhase;
+  rows: StandingRow[];
+  /** Última actualización manual de la tabla. */
+  updatedAt: string | null;
+}
+
+export type MatchOutcome = "win" | "draw" | "loss";
+
+/** Resultado desde el punto de vista del club propio; null si no ha terminado. */
+export function matchOutcome(match: Pick<MatchSummary, "status" | "homeClub" | "homeScore" | "awayScore">): MatchOutcome | null {
+  if (match.status !== "finished" || match.homeScore === null || match.awayScore === null) return null;
+  if (match.homeScore === match.awayScore) return "draw";
+  const homeWon = match.homeScore > match.awayScore;
+  return homeWon === match.homeClub.isOwnClub ? "win" : "loss";
+}
+
+export const OUTCOME_LABEL: Record<MatchOutcome, string> = { win: "Victoria", draw: "Empate", loss: "Derrota" };
+
+export const MATCH_STATUS_LABEL: Record<MatchStatus, string> = {
+  scheduled: "Programado",
+  live: "En juego",
+  finished: "Finalizado",
+  postponed: "Aplazado",
+  cancelled: "Suspendido",
+};
+
+export const EVENT_LABEL: Record<MatchEventType, string> = {
+  goal: "Gol",
+  penalty_goal: "Gol de penal",
+  own_goal: "Autogol",
+  yellow_card: "Tarjeta amarilla",
+  second_yellow: "Doble amarilla",
+  red_card: "Tarjeta roja",
+  sub_in: "Entra",
+  sub_out: "Sale",
+};
+
+export const GOAL_EVENTS: readonly MatchEventType[] = ["goal", "penalty_goal", "own_goal"];
 
 export interface Category {
   name: string;

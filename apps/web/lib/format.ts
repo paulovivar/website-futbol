@@ -28,6 +28,27 @@ export function formatKickoff(iso: string): string {
   return `${dateTimeFormatter.format(new Date(iso))} (hora de Ecuador)`;
 }
 
+const monthFormatter = new Intl.DateTimeFormat("es-EC", { timeZone: CLUB_TIME_ZONE, month: "long", year: "numeric" });
+const dayFormatter = new Intl.DateTimeFormat("es-EC", { timeZone: CLUB_TIME_ZONE, weekday: "short", day: "numeric", month: "short" });
+const timeFormatter = new Intl.DateTimeFormat("es-EC", { timeZone: CLUB_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** "diciembre de 2026" (para agrupar el calendario por mes). */
+export function formatMonth(iso: string): string {
+  return monthFormatter.format(new Date(iso));
+}
+
+/** Clave de agrupación por mes en la zona del club: "2026-12". */
+export function monthKey(iso: string): string {
+  const { year, month } = yearMonth(iso);
+  return `${year}-${month}`;
+}
+
+/** Fecha corta y hora 24 h por separado, para tarjetas: { day: "dom, 13 dic", time: "15:30" }. */
+export function kickoffParts(iso: string): { day: string; time: string } {
+  const date = new Date(iso);
+  return { day: dayFormatter.format(date).replace(/\./g, ""), time: timeFormatter.format(date) };
+}
+
 /** Año y mes (con dos dígitos) de una fecha en la zona horaria del club. */
 export function yearMonth(iso: string): { year: string; month: string } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIME_ZONE, year: "numeric", month: "2-digit" }).formatToParts(

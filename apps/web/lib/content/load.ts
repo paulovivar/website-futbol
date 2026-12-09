@@ -17,11 +17,52 @@ import type { Tables } from "./tables";
  */
 export const loadTables = cache(async (): Promise<Tables> => {
   const url = process.env.DATABASE_URL;
-  return url ? loadFromPostgres(url) : loadFromSeed();
+  return url ? cachedFromPostgres(url) : loadFromSeed();
 });
 
+/**
+ * React cache() solo dura una petición. Sin esto, cada página abriría su propia
+ * conexión: el build pre-genera ~50 páginas en paralelo y agotaba el Session
+ * pooler de Supabase (EMAXCONNSESSION, pool_size 15).
+ *
+ * Por proceso: un único cliente (1 conexión) y una instantánea compartida que
+ * dura SNAPSHOT_TTL_MS. Así el build usa como mucho 1 conexión por worker y,
+ * en producción, una regeneración ISR lee datos con a lo sumo 15 s de retraso.
+ * Una carga fallida no se guarda: la siguiente petición reintenta.
+ */
+const SNAPSHOT_TTL_MS = 15_000;
+let snapshot: { at: number; data: Promise<Tables> } | null = null;
+let client: postgres.Sql | null = null;
+
+function cachedFromPostgres(url: string): Promise<Tables> {
+  const now = Date.now();
+  if (!snapshot || now - snapshot.at > SNAPSHOT_TTL_MS) {
+    const data = loadFromPostgres(url);
+    const entry = { at: now, data };
+    snapshot = entry;
+    data.catch(() => {
+      if (snapshot === entry) snapshot = null;
+    });
+  }
+  return snapshot.data;
+}
+
+function getClient(url: string): postgres.Sql {
+  if (!client) {
+    // prepare: false → compatible con el pooler de Supabase (plan §2.3).
+    // TLS obligatorio salvo contra una base local.
+    // idle_timeout: la conexión se cierra sola si no se usa; el cliente reconecta al volver a consultar.
+    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+    client = postgres(url, { max: 1, prepare: false, idle_timeout: 20, connect_timeout: 10, ssl: local ? false : "require" });
+  }
+  return client;
+}
+
 async function loadFromSeed(): Promise<Tables> {
-  return JSON.parse(await readFile(await seedPath(), "utf8")) as Tables;
+  // turbopackIgnore: el JSON de ejemplo es solo para desarrollo; no debe
+  // arrastrar todo el proyecto a la salida standalone de producción.
+  const file = await seedPath();
+  return JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Tables;
 }
 
 /**
@@ -41,37 +82,73 @@ async function seedPath(): Promise<string> {
 
 async function exists(file: string): Promise<boolean> {
   try {
-    await access(file);
+    await access(/* turbopackIgnore: true */ file);
     return true;
   } catch {
     return false;
   }
 }
 
-const VISIBLE = "status in ('published', 'scheduled') and published_at <= now()";
+/** Misma regla que isVisible() del repositorio, con alias de tabla opcional. */
+function visible(alias = ""): string {
+  const p = alias ? `${alias}.` : "";
+  return `${p}status in ('published', 'scheduled') and ${p}published_at <= now()`;
+}
+const VISIBLE = visible();
 
 async function loadFromPostgres(url: string): Promise<Tables> {
-  // prepare: false → compatible con el pooler de Supabase (plan §2.3).
-  const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10 });
-  try {
-    const [settings, navigation, media, seasons, teams, clubs, people, memberships, stats, matches, lineups, categories, tags, posts, postTags, postPeople] =
-      await Promise.all([
+  const sql = getClient(url);
+  // Las 20 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
+  {
+    const [
+      settings,
+      navigation,
+      media,
+      seasons,
+      teams,
+      clubs,
+      people,
+      memberships,
+      stats,
+      competitions,
+      phases,
+      matches,
+      events,
+      lineups,
+      standings,
+      categories,
+      tags,
+      posts,
+      postTags,
+      postPeople,
+    ] = await Promise.all([
         sql`select site_name, default_seo_title, default_seo_desc, social_links, contact from cms.site_settings limit 1`,
         sql`select main_menu, footer_menu, mobile_bar from cms.navigation limit 1`,
         sql`select id, filename, mime_type, width, height, alt, credit from cms.media where mime_type like 'image/%'`,
         sql`select id, name, starts_on::text, ends_on::text, is_current from cms.seasons`,
         sql`select id, name, slug, kind, sort_order from cms.teams`,
         sql`select id, name, short_name, slug, crest_id, city, stadium, is_own_club from cms.clubs`,
-        sql`select id, first_name, last_name, known_as, slug, photo_id,
-                   case when is_minor then null else birth_date::text end as birth_date,
+        // Vista del rol web_lector (supabase-web-lector.sql): ya filtra lo
+        // publicado y anula la fecha de nacimiento de menores.
+        sql`select id, first_name, last_name, known_as, slug, photo_id, birth_date::text as birth_date,
                    nationality, birthplace, height_cm, biography, is_minor, status, published_at
-            from cms.people where ${sql.unsafe(VISIBLE)}`,
+            from cms.people_public`,
         sql`select id, person_id, team_id, season_id, role, position, shirt_number from cms.squad_memberships`,
         sql`select person_id, season_id, team_id, appearances, starts, minutes, goals, assists, yellow_cards, red_cards from cms.player_season_stats`,
-        sql`select id, slug, season_id, home_club_id, away_club_id, kickoff_at, venue, matchday, match_status,
-                   home_score, away_score, status, published_at
+        sql`select id, name, slug, category, regulations from cms.competitions`,
+        sql`select id, competition_id, season_id, name, format, sort_order from cms.phases`,
+        sql`select id, slug, phase_id, season_id, team_id, home_club_id, away_club_id, kickoff_at, venue, matchday,
+                   match_status, home_score, away_score, preview, report, tickets_url, status, published_at
             from cms.matches where ${sql.unsafe(VISIBLE)}`,
-        sql`select match_id, person_id, is_starter, shirt_number from cms.lineups`,
+        sql`select e.id, e.match_id, e.minute, e.added_time, e.event_type, e.club_id, e.person_id, e.player_name, e.note
+            from cms.match_events e join cms.matches m on m.id = e.match_id
+            where ${sql.unsafe(visible("m"))}`,
+        sql`select l.match_id, l.person_id, l.is_starter, l.shirt_number, l.position, l.is_captain, l.sort_order
+            from cms.lineups l join cms.matches m on m.id = l.match_id
+            where ${sql.unsafe(visible("m"))}`,
+        sql`select phase_id, club_id, position, played, won, drawn, lost, goals_for, goals_against,
+                   goal_difference, points, updated_at
+            from cms.standings`,
         sql`select id, name, slug, color, sort_order from cms.categories`,
         sql`select id, name, slug from cms.tags`,
         sql`select id, title, slug, excerpt, body, category_id, featured_image_id, related_match_id,
@@ -91,16 +168,18 @@ async function loadFromPostgres(url: string): Promise<Tables> {
       people: toIso([...people], "published_at") as unknown as Tables["people"],
       squad_memberships: [...memberships] as unknown as Tables["squad_memberships"],
       player_season_stats: [...stats] as unknown as Tables["player_season_stats"],
+      competitions: [...competitions] as unknown as Tables["competitions"],
+      phases: [...phases] as unknown as Tables["phases"],
       matches: toIso(toIso([...matches], "kickoff_at"), "published_at") as unknown as Tables["matches"],
+      match_events: [...events] as unknown as Tables["match_events"],
       lineups: [...lineups] as unknown as Tables["lineups"],
+      standings: toIso([...standings], "updated_at") as unknown as Tables["standings"],
       categories: [...categories] as unknown as Tables["categories"],
       tags: [...tags] as unknown as Tables["tags"],
       posts: toIso([...posts], "published_at") as unknown as Tables["posts"],
       post_tags: [...postTags] as unknown as Tables["post_tags"],
       post_people: [...postPeople] as unknown as Tables["post_people"],
     };
-  } finally {
-    await sql.end({ timeout: 5 });
   }
 }
 

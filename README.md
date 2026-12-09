@@ -1,0 +1,308 @@
+# Deportivo Azogues — Sitio oficial
+
+Portal oficial del Deportivo Azogues (Los Guacamayos). Este documento explica
+cómo poner el sitio en marcha, conectarlo a Supabase y **probarlo paso a paso**.
+
+- Requisitos del proyecto: [DeportivoAzogues-requisitos.md](DeportivoAzogues-requisitos.md)
+- Plan de ejecución y stack: [plan.md](plan.md)
+
+## Estado actual
+
+| Entrega | Módulos | Estado |
+| --- | --- | --- |
+| 1 | Base del sitio, **E. Noticias**, **C. Primer equipo** | Lista para revisión del club |
+| 2 | **D. Partidos y tabla** | Lista para revisión del club |
+| 3 | A. Portada definitiva | Pendiente (la portada actual es provisional) |
+| 4 | B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores | Pendiente |
+| 5 | SEO, analítica y formularios | Pendiente |
+
+Las secciones aún no construidas aparecen en el menú como «(próximamente)» y no
+llevan a ninguna página.
+
+> **Diseño provisional.** Colores, tipografía y el escudo «DA» son provisionales
+> hasta que la directiva apruebe el manual de marca. Se cambian solo en
+> [packages/ui/src/tokens.css](packages/ui/src/tokens.css).
+
+---
+
+## 1. Requisitos
+
+- **Node.js 24 o superior** (`node -v`)
+- **pnpm 12** (`npm install -g pnpm`)
+- Opcional: acceso al proyecto de Supabase `website-futbol` para usar datos reales.
+
+## 2. Arranque rápido (datos de ejemplo, sin base de datos)
+
+Sin `DATABASE_URL`, el sitio usa una copia local de los datos de ejemplo:
+[assets/seed/cms.json](assets/seed/cms.json).
+
+```powershell
+pnpm install
+```
+
+```powershell
+pnpm --filter @azogues/web dev
+```
+
+Abre <http://localhost:3000>. En modo `dev` cada página se genera en cada visita.
+
+Para probar como en producción (páginas pre-generadas e ISR):
+
+```powershell
+pnpm --filter @azogues/web build
+```
+
+```powershell
+pnpm --filter @azogues/web start
+```
+
+## 3. Conectar con Supabase
+
+El sitio **solo lee** la base de datos. Se conecta con el rol `web_lector`, creado
+por [supabase-web-lector.sql](supabase-web-lector.sql), que:
+
+- solo puede leer, nunca escribir (sesión de solo lectura forzada);
+- solo ve las tablas que el sitio necesita (no ve `users` ni `form_submissions`);
+- por las políticas RLS, nunca ve borradores ni contenido programado a futuro;
+- lee las personas a través de la vista `cms.people_public`, que oculta la fecha
+  de nacimiento de los menores y sus documentos de consentimiento (LOPDP).
+
+El rol **ya existe** en el proyecto `website-futbol`, pero **no tiene contraseña**.
+Hay que dársela una sola vez.
+
+### 3.1 Poner la contraseña al rol
+
+En Supabase → **SQL Editor**, ejecuta primero esto para generar una contraseña
+segura (hexadecimal, sin símbolos que haya que escapar en la URL):
+
+```sql
+select encode(extensions.gen_random_bytes(24), 'hex') as contrasena;
+```
+
+Copia el resultado y úsalo aquí:
+
+```sql
+alter role web_lector with password 'PEGA_AQUI_LA_CONTRASENA';
+```
+
+Guárdala en tu gestor de contraseñas. No la compartas por chat ni la subas al
+repositorio.
+
+### 3.2 Armar la cadena de conexión
+
+1. En Supabase, pulsa **Connect** (arriba) → pestaña de cadenas de conexión →
+   **Session pooler**. Usa el pooler: la conexión directa `db.<ref>.supabase.co`
+   solo funciona por IPv6.
+2. Copia la URI. Tiene esta forma:
+   `postgresql://postgres.zcwaskvdvqhnulhfisob:[YOUR-PASSWORD]@<host-del-pooler>:5432/postgres`
+3. Cambia el usuario `postgres` por **`web_lector`** (deja el `.zcwaskvdvqhnulhfisob`)
+   y pon la contraseña del paso 3.1:
+   `postgresql://web_lector.zcwaskvdvqhnulhfisob:<contraseña>@<host-del-pooler>:5432/postgres`
+
+### 3.3 Configurar el sitio
+
+El archivo [apps/web/.env.local](apps/web/.env.local) ya existe (copia de
+`.env.example`; está ignorado por git). Pega la cadena en `DATABASE_URL`:
+
+```dotenv
+DATABASE_URL=postgresql://web_lector.zcwaskvdvqhnulhfisob:<contraseña>@<host-del-pooler>:5432/postgres
+```
+
+### 3.4 Comprobar la conexión
+
+```powershell
+pnpm db:check
+```
+
+Debe terminar con «Todo correcto: el sitio puede leer Supabase.» El script
+verifica, con la misma conexión que el sitio:
+
+- conecta como `web_lector` y la sesión es de solo lectura;
+- lee las 20 tablas o vistas que usa el sitio (muestra cuántas filas tiene cada una);
+- no se ven borradores, los menores no exponen fecha de nacimiento, las tablas
+  internas están bloqueadas y escribir está bloqueado.
+
+Si falla, muestra una pista (ver [Problemas frecuentes](#7-problemas-frecuentes)).
+
+### 3.5 Arrancar con datos reales
+
+Reinicia el servidor (`dev` o `build` + `start`). Al arrancar, Next.js muestra
+`Environments: .env.local`.
+
+> Para volver a los datos de ejemplo, deja `DATABASE_URL=` vacía.
+
+### Proyecto de Supabase nuevo
+
+En un proyecto vacío, ejecuta en el SQL Editor, en este orden:
+
+1. [supabase-esquema.sql](supabase-esquema.sql): crea el esquema `cms`.
+2. [supabase-seed.sql](supabase-seed.sql): datos de ejemplo (ficticios).
+3. [supabase-web-lector.sql](supabase-web-lector.sql): rol de solo lectura.
+
+No expongas el esquema `cms` en la Data API (Settings → API → Exposed schemas).
+
+---
+
+## 4. Guía de prueba
+
+Marca cada punto. Las URL son relativas a <http://localhost:3000>. Los datos son
+ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026.
+
+### 4.1 Navegación general
+
+- [ ] En escritorio, el menú superior lleva a **Partidos**, **Noticias** y **Equipo**.
+  Club, Multimedia, Cantera y Afición aparecen atenuadas y no son enlaces.
+- [ ] En móvil (ancho de 375 px), aparece la barra inferior fija con Inicio,
+  Partidos, Noticias, Equipo y «Más». «Más» despliega las demás secciones.
+- [ ] La sección actual se resalta en el menú.
+- [ ] Una URL inexistente (`/no-existe`) muestra la página 404 en español.
+
+### 4.2 Noticias (módulo E)
+
+- [ ] `/noticias` muestra **4 noticias**: una destacada grande y el resto en cuadrícula.
+- [ ] Los filtros por categoría funcionan. `/noticias/comunicados` muestra el comunicado de horarios.
+- [ ] `/noticias/categoria/comunicados` redirige a `/noticias/comunicados`.
+- [ ] Al abrir «Victoria 2-1 ante Unión Cañari» se ven:
+  - la categoría, la fecha y la foto (con la imagen de respaldo «DA» mientras no haya medios);
+  - **Partido relacionado**, que enlaza al partido;
+  - **Protagonistas**, que enlazan a las fichas de Danny Cabrera y Christian Vintimilla;
+  - los botones para compartir;
+  - «Más de Primer equipo».
+- [ ] La URL sigue el formato `/noticias/2026/10/victoria-2-1-ante-union-canari`.
+  Si se cambia el mes (`/noticias/2026/11/victoria-…`), da 404.
+
+### 4.3 Primer equipo (módulo C)
+
+- [ ] `/equipo` redirige a `/equipo/plantilla`.
+- [ ] La plantilla 2026 está agrupada en Arqueros, Defensas, Mediocampistas y Delanteros, con dorsal.
+- [ ] «Temporada 2027» muestra el aviso «aún no está publicada».
+- [ ] La ficha `/equipo/jugadores/danny-cabrera` muestra:
+  - datos con edad, nacionalidad y estatura;
+  - estadísticas de la temporada (4 partidos, 3 goles);
+  - partidos con alineación (enlazan al partido);
+  - noticias donde aparece.
+- [ ] `/equipo/cuerpo-tecnico` y `/equipo/cuerpo-medico` listan al staff; cada ficha abre.
+- [ ] `/equipo/estadisticas` muestra los rankings (goleadores, minutos, tarjetas) y la tabla completa.
+  En móvil, la tabla se desplaza dentro de su recuadro, no toda la página.
+
+### 4.4 Partidos y tabla (módulo D)
+
+- [ ] `/partidos` muestra:
+  - el **próximo partido** (Azogues vs. Juventud Tambo, domingo 13 de diciembre, 15:30, hora de Ecuador);
+  - la cuenta regresiva y el botón **Comprar entradas** (abre una ventana nueva);
+  - el último resultado y los resultados recientes;
+  - la tabla resumida.
+- [ ] `/partidos/calendario` agrupa por mes los 2 partidos por jugar.
+- [ ] `/partidos/resultados` muestra 4 partidos jugados, del más reciente al más antiguo,
+  con su resultado: 2 victorias, 1 empate y 1 derrota (la más reciente, en Gualaceo).
+- [ ] `/partidos/2026/azogues-vs-union-canari` muestra:
+  - el marcador 2-1 y los goleadores con minuto (el penal marcado con «(p)»);
+  - Finalizado · Victoria;
+  - la crónica y la previa;
+  - la alineación con el capitán (C), titulares y suplentes;
+  - las incidencias (gol, amarilla, cambio, gol rival);
+  - la noticia del partido.
+- [ ] Un partido por jugar (`/partidos/2026/azogues-vs-juventud-tambo`) muestra la
+  cuenta regresiva y el botón de entradas, sin crónica.
+- [ ] `/partidos/tabla`: el Deportivo Azogues aparece 2.º, con la fila resaltada,
+  la fecha de actualización y la leyenda de abreviaturas.
+- [ ] `/partidos/competiciones` redirige a la única competición, que muestra
+  formato, reglamento, tabla y próximos partidos.
+
+### 4.5 Privacidad y reglas de publicación
+
+Todos estos casos están en los datos de ejemplo **a propósito**:
+
+| Caso | URL | Esperado |
+| --- | --- | --- |
+| Noticia en borrador | `/noticias/2026/12/danny-cabrera-renueva-hasta-2027` | 404, y no aparece en ningún listado |
+| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.6) |
+| Jugador menor publicado (Sub-17) | `/equipo/jugadores/mateo-guaman` | 404: los menores no aparecen en el primer equipo |
+| Jugador menor en borrador | `/equipo/jugadores/joel-sinchi` | 404 |
+| Directivo (no es del primer equipo) | `/equipo/jugadores/hernan-palacios` | 404 |
+| Staff abierto como jugador | `/equipo/jugadores/fernando-ullauri` | Redirige a `/equipo/cuerpo-tecnico/fernando-ullauri` |
+
+- [ ] Con Supabase conectado, `pnpm db:check` confirma que el rol del sitio no
+  puede leer borradores, fechas de nacimiento de menores, usuarios ni formularios.
+
+### 4.6 Actualización del contenido (solo con Supabase conectado)
+
+Las páginas se regeneran solas cada cierto tiempo (ISR): **1 minuto** en
+Partidos y **5 minutos** en el resto. Prueba con `build` + `start`:
+
+1. En Supabase → Table Editor → `cms.standings`, cambia los `points` de un equipo.
+2. Abre `/partidos/tabla`. La primera visita tras el minuto aún sirve la versión
+   anterior y regenera la página en segundo plano; recarga y verás el cambio.
+3. Deshaz el cambio.
+
+En modo `dev` el cambio se ve al recargar, sin esperar.
+
+> Hoy los cambios se hacen en el Table Editor. El panel de redacción (Payload
+> CMS) y la revalidación inmediata al publicar llegan con la fase F2 de plan.md.
+
+### 4.7 Accesibilidad (WCAG 2.2 AA)
+
+- [ ] Con **Tab** desde el inicio, el primer elemento es «Saltar al contenido»,
+  y el foco siempre es visible (contorno amarillo).
+- [ ] Todo se puede usar solo con teclado: menú «Más», filtros y tablas con desplazamiento.
+- [ ] Con zoom al 200 %, no hay texto cortado ni desplazamiento horizontal de la página.
+- [ ] Los resultados V/E/D no dependen solo del color: llevan letra y texto para lector de pantalla.
+- [ ] Las horas están en formato 24 h, con «(hora de Ecuador)».
+
+---
+
+## 5. Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm install` | Instala dependencias del monorepo |
+| `pnpm --filter @azogues/web dev` | Servidor de desarrollo en el puerto 3000 |
+| `pnpm --filter @azogues/web build` | Build de producción (`.next/standalone`) |
+| `pnpm --filter @azogues/web start` | Sirve el build de producción |
+| `pnpm typecheck` | Comprobación de tipos en todos los paquetes |
+| `pnpm db:check` | Diagnóstico de la conexión con Supabase |
+
+## 6. Estructura
+
+```text
+apps/web/                 Sitio público (Next.js 16, App Router)
+  app/                    Rutas: noticias/, equipo/, partidos/
+  modules/                Código por módulo: news/, team/, matches/
+  components/             Cabecera, pie, menús, texto enriquecido
+  lib/content/            Acceso a datos: load.ts (Supabase o JSON) y repository.ts
+  scripts/check-db.mjs    Diagnóstico de conexión
+packages/domain/          Tipos y reglas del núcleo (partido, persona, noticia…)
+packages/ui/              Sistema de diseño: tokens.css y componentes base
+packages/config/          Configuración compartida de TypeScript
+assets/seed/cms.json      Copia de los datos de ejemplo (modo sin base de datos)
+supabase-*.sql            Esquema, datos de ejemplo y rol de solo lectura
+```
+
+Las reglas de visibilidad se aplican en tres capas: en Supabase (políticas RLS
+del rol `web_lector`), en el SQL de [load.ts](apps/web/lib/content/load.ts) y en
+[repository.ts](apps/web/lib/content/repository.ts). Así siguen valiendo aunque
+cambie la fuente de datos.
+
+## 7. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+| --- | --- |
+| `password authentication failed` | La contraseña no coincide, o el rol aún no tiene una: repite el paso 3.1. |
+| `Tenant or user not found` | El usuario debe ser `web_lector.zcwaskvdvqhnulhfisob` (con el punto y la referencia) y el host debe ser el del **Session pooler** de tu proyecto. |
+| `ENOTFOUND` / `ETIMEDOUT` | Host mal copiado, o se está usando la conexión directa (solo IPv6). Usa el Session pooler. |
+| `EMAXCONNSESSION max clients reached in session mode` | Se agotaron las 15 conexiones del Session pooler. El sitio usa 1 conexión por proceso ([load.ts](apps/web/lib/content/load.ts)); si aparece, revisa que no haya otros procesos (otro `dev`, scripts) conectados a la vez. |
+| `permission denied for table …` | Una página nueva lee una tabla sin permiso para `web_lector`: añade el `GRANT` y la política en `supabase-web-lector.sql` y aplícalos. |
+| URL inválida | La contraseña tiene `@ : / # ?`. Usa la contraseña hexadecimal del paso 3.1. |
+| El build falla con Supabase pero no sin él | Ejecuta `pnpm db:check`: el build lee la base para pre-generar las páginas. |
+| No se ven cambios hechos en Supabase | Espera el tiempo de ISR (1 o 5 min) y recarga dos veces, o usa `dev`. |
+| Las imágenes salen como bloques rojos con «DA» | Es la imagen de respaldo: falta `MEDIA_BASE_URL` (los medios llegan con el CMS). |
+
+## 8. Limitaciones conocidas
+
+- **Imágenes reales:** no hay medios cargados; se muestran las imágenes de respaldo de marca.
+- **Portada:** es provisional; la definitiva es la Entrega 3.
+- **Galería y video de cada partido:** llegan con el módulo F. El minuto a minuto
+  en vivo y la tabla automática son de V2.
+- **Edición de contenido:** se hace por ahora en el Table Editor de Supabase. El
+  panel Payload CMS es de la fase F2.
+- **Control de versiones:** el repositorio aún no está en git.

@@ -6,7 +6,13 @@ import {
   TECHNICAL_STAFF_ROLES,
   type Category,
   type Club,
+  type Competition,
+  type CompetitionPhase,
+  type LineupEntry,
+  type MatchDetail,
+  type MatchEvent,
   type MatchSummary,
+  type StandingsTable,
   type MediaAsset,
   type PersonProfile,
   type PersonSummary,
@@ -19,7 +25,7 @@ import {
 } from "@azogues/domain";
 import { yearMonth } from "../format";
 import { loadTables } from "./load";
-import type { ClubRow, MatchRow, MediaRow, PersonRow, PostRow, Tables } from "./tables";
+import type { ClubRow, MatchRow, MediaRow, PersonRow, PhaseRow, PostRow, Tables } from "./tables";
 
 // ---------------------------------------------------------------------------
 // Reglas de visibilidad (plan §4): se aplican aquí aunque el SQL ya filtre.
@@ -76,8 +82,13 @@ function personSummary(t: Tables, p: PersonRow): PersonSummary {
   };
 }
 
-function club(row: ClubRow): Club {
-  return { id: row.id, name: row.name, shortName: row.short_name ?? row.name, slug: row.slug, isOwnClub: row.is_own_club };
+function club(t: Tables, row: ClubRow): Club {
+  const crest = row.crest_id ? mediaAsset(t.media.find((m) => m.id === row.crest_id)) : null;
+  return { id: row.id, name: row.name, shortName: row.short_name ?? row.name, slug: row.slug, isOwnClub: row.is_own_club, crest };
+}
+
+export function matchHref(seasonName: string, slug: string): string {
+  return `/partidos/${seasonName}/${slug}`;
 }
 
 function matchSummary(t: Tables, m: MatchRow): MatchSummary | null {
@@ -86,17 +97,23 @@ function matchSummary(t: Tables, m: MatchRow): MatchSummary | null {
   const away = clubs.get(m.away_club_id);
   const season = t.seasons.find((s) => s.id === m.season_id);
   if (!home || !away || !season) return null;
+  const phase = t.phases.find((p) => p.id === m.phase_id);
+  const competition = phase ? t.competitions.find((c) => c.id === phase.competition_id) : undefined;
   return {
     slug: m.slug,
     seasonName: season.name,
-    homeClub: club(home),
-    awayClub: club(away),
+    href: matchHref(season.name, m.slug),
+    homeClub: club(t, home),
+    awayClub: club(t, away),
     kickoffAt: m.kickoff_at,
     venue: m.venue,
     matchday: m.matchday,
     status: m.match_status,
     homeScore: m.home_score,
     awayScore: m.away_score,
+    competition: competition ? { name: competition.name, slug: competition.slug } : null,
+    phaseName: phase?.name ?? null,
+    ticketsUrl: m.tickets_url,
   };
 }
 
@@ -344,6 +361,204 @@ export async function getPlayerMatches(slug: string): Promise<Array<{ match: Mat
     .sort((a, b) => Date.parse(b.row.kickoff_at ?? "0") - Date.parse(a.row.kickoff_at ?? "0"))
     .map(({ row, isStarter }) => ({ match: matchSummary(t, row), isStarter }))
     .filter((x): x is { match: MatchSummary; isStarter: boolean } => x.match !== null);
+}
+
+// ---------------------------------------------------------------------------
+// D. Competencias y partidos
+// ---------------------------------------------------------------------------
+
+/** Nombre genérico cuando la persona no tiene ficha pública (p. ej. menores, LOPDP). */
+const UNNAMED_PLAYER = "Jugador del club";
+
+function seasonByName(t: Tables, seasonName?: string) {
+  return seasonName ? t.seasons.find((s) => s.name === seasonName) : t.seasons.find((s) => s.is_current);
+}
+
+function kickoffTime(m: MatchRow): number {
+  // Sin fecha confirmada: al final del calendario.
+  return m.kickoff_at ? Date.parse(m.kickoff_at) : Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Nombre y enlace de una persona en un partido. Solo se nombra y enlaza a
+ * quien tiene ficha pública en el módulo C; a un menor no se le nombra.
+ */
+function matchPerson(t: Tables, personId: string | null, fallbackName: string | null): { playerName: string; personSlug: string | null } {
+  const person = personId ? t.people.find((p) => p.id === personId) : undefined;
+  if (person && isPublicAdult(person)) {
+    return {
+      playerName: `${person.first_name} ${person.last_name}`,
+      personSlug: isFirstTeamMember(t, person.id) ? person.slug : null,
+    };
+  }
+  if (person) return { playerName: UNNAMED_PLAYER, personSlug: null };
+  return { playerName: fallbackName ?? UNNAMED_PLAYER, personSlug: null };
+}
+
+type MatchFilter = { kind: "upcoming" | "results"; seasonName?: string; competitionSlug?: string; limit?: number };
+
+export async function listMatches(opts: MatchFilter): Promise<MatchSummary[]> {
+  const t = await loadTables();
+  const season = seasonByName(t, opts.seasonName);
+  if (!season) return [];
+  const competition = opts.competitionSlug ? t.competitions.find((c) => c.slug === opts.competitionSlug) : undefined;
+  if (opts.competitionSlug && !competition) return [];
+  const phaseIds = competition ? new Set(t.phases.filter((p) => p.competition_id === competition.id).map((p) => p.id)) : null;
+
+  const finished = opts.kind === "results";
+  return t.matches
+    .filter(isVisible)
+    .filter((m) => m.season_id === season.id && (m.match_status === "finished") === finished)
+    .filter((m) => !phaseIds || phaseIds.has(m.phase_id))
+    .sort((a, b) => (finished ? kickoffTime(b) - kickoffTime(a) : kickoffTime(a) - kickoffTime(b)))
+    .slice(0, opts.limit ?? Infinity)
+    .map((m) => matchSummary(t, m))
+    .filter((m): m is MatchSummary => m !== null);
+}
+
+/**
+ * Próximo partido: en juego, o el primero programado con fecha confirmada.
+ * Es la misma fuente para Inicio, Partidos y Entradas (requisitos §Navegación).
+ */
+export async function getNextMatch(): Promise<MatchSummary | null> {
+  const upcoming = await listMatches({ kind: "upcoming" });
+  return upcoming.find((m) => m.status === "live") ?? upcoming.find((m) => m.status === "scheduled" && m.kickoffAt !== null) ?? null;
+}
+
+export async function getLastResult(): Promise<MatchSummary | null> {
+  return (await listMatches({ kind: "results", limit: 1 }))[0] ?? null;
+}
+
+export async function getMatch(seasonName: string, slug: string): Promise<MatchDetail | null> {
+  const t = await loadTables();
+  const season = seasonByName(t, seasonName);
+  const row = season ? t.matches.find((m) => m.season_id === season.id && m.slug === slug) : undefined;
+  if (!row || !isVisible(row)) return null;
+  const summary = matchSummary(t, row);
+  if (!summary) return null;
+
+  const events: MatchEvent[] = t.match_events
+    .filter((e) => e.match_id === row.id)
+    .sort((a, b) => a.minute - b.minute || (a.added_time ?? 0) - (b.added_time ?? 0))
+    .map((e) => ({
+      minute: e.minute,
+      addedTime: e.added_time,
+      type: e.event_type,
+      side: e.club_id === row.home_club_id ? "home" : "away",
+      ...matchPerson(t, e.person_id, e.player_name),
+      note: e.note,
+    }));
+
+  const entries = t.lineups
+    .filter((l) => l.match_id === row.id)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((l) => ({
+      isStarter: l.is_starter,
+      entry: {
+        ...matchPerson(t, l.person_id, null),
+        shirtNumber: l.shirt_number,
+        position: l.position,
+        isCaptain: l.is_captain,
+      } satisfies LineupEntry,
+    }));
+
+  return {
+    ...summary,
+    preview: row.preview,
+    report: row.report,
+    events,
+    lineup: {
+      starters: entries.filter((e) => e.isStarter).map((e) => e.entry),
+      bench: entries.filter((e) => !e.isStarter).map((e) => e.entry),
+    },
+  };
+}
+
+/** Noticias que mencionan el partido (crónica, previa, convocatoria). */
+export async function listPostsForMatch(seasonName: string, slug: string): Promise<PostSummary[]> {
+  const t = await loadTables();
+  const season = seasonByName(t, seasonName);
+  const match = season ? t.matches.find((m) => m.season_id === season.id && m.slug === slug) : undefined;
+  if (!match) return [];
+  return t.posts
+    .filter((p) => p.related_match_id === match.id && isVisible(p))
+    .sort(byNewest)
+    .map((p) => postSummary(t, p))
+    .filter((p): p is PostSummary => p !== null);
+}
+
+export async function allMatchParams(): Promise<Array<{ temporada: string; slug: string }>> {
+  const t = await loadTables();
+  return t.matches
+    .filter(isVisible)
+    .map((m) => matchSummary(t, m))
+    .filter((m): m is MatchSummary => m !== null)
+    .map((m) => ({ temporada: m.seasonName, slug: m.slug }));
+}
+
+function phase(t: Tables, p: PhaseRow): CompetitionPhase {
+  return { id: p.id, name: p.name, format: p.format, seasonName: t.seasons.find((s) => s.id === p.season_id)?.name ?? "" };
+}
+
+export async function getCompetitions(): Promise<Competition[]> {
+  const t = await loadTables();
+  return [...t.competitions]
+    .sort((a, b) => a.name.localeCompare(b.name, "es"))
+    .map((c) => ({
+      name: c.name,
+      slug: c.slug,
+      category: c.category,
+      regulations: c.regulations,
+      phases: t.phases
+        .filter((p) => p.competition_id === c.id)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((p) => phase(t, p)),
+    }));
+}
+
+export async function getCompetition(slug: string): Promise<Competition | null> {
+  return (await getCompetitions()).find((c) => c.slug === slug) ?? null;
+}
+
+/** Tablas de posiciones de una temporada (cargadas a mano en el MVP), por competición y fase. */
+export async function getStandings(opts: { seasonName?: string; competitionSlug?: string } = {}): Promise<StandingsTable[]> {
+  const t = await loadTables();
+  const season = seasonByName(t, opts.seasonName);
+  if (!season) return [];
+  const clubs = index(t.clubs);
+  const competitions = index(t.competitions);
+
+  return t.phases
+    .filter((p) => p.season_id === season.id)
+    .map((p) => ({ p, c: competitions.get(p.competition_id) }))
+    .filter((x): x is { p: PhaseRow; c: NonNullable<(typeof x)["c"]> } => x.c !== undefined)
+    .filter(({ c }) => !opts.competitionSlug || c.slug === opts.competitionSlug)
+    .sort((a, b) => a.c.name.localeCompare(b.c.name, "es") || a.p.sort_order - b.p.sort_order)
+    .map(({ p, c }) => {
+      const rows = t.standings.filter((s) => s.phase_id === p.id).sort((a, b) => a.position - b.position);
+      const updated = rows.map((r) => r.updated_at).filter((d): d is string => d !== null).sort().at(-1) ?? null;
+      return {
+        competition: { name: c.name, slug: c.slug },
+        phase: phase(t, p),
+        updatedAt: updated,
+        rows: rows
+          .map((r) => ({ r, club: clubs.get(r.club_id) }))
+          .filter((x): x is { r: (typeof x)["r"]; club: ClubRow } => x.club !== undefined)
+          .map(({ r, club: c2 }) => ({
+            position: r.position,
+            club: club(t, c2),
+            played: r.played,
+            won: r.won,
+            drawn: r.drawn,
+            lost: r.lost,
+            goalsFor: r.goals_for,
+            goalsAgainst: r.goals_against,
+            goalDifference: r.goal_difference,
+            points: r.points,
+          })),
+      };
+    })
+    .filter((table) => table.rows.length > 0);
 }
 
 export async function allFirstTeamSlugs(kind: "players" | "staff"): Promise<string[]> {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { POSITION_LABEL, ROLE_LABEL, type PersonProfile } from "@azogues/domain";
 import { Container, MediaImage, SectionHeading, StatTile } from "@azogues/ui";
 import { RichText } from "@/components/rich-text";
@@ -62,7 +63,7 @@ export async function PersonProfileView({ person }: { person: PersonProfile }) {
         </Container>
       </header>
 
-      <Container className="grid gap-12 py-10 desktop:grid-cols-[1fr_2fr]">
+      <Container className="grid grid-cols-1 gap-12 py-10 desktop:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section aria-labelledby="datos">
           <SectionHeading id="datos">Datos</SectionHeading>
           <dl className="divide-y divide-line bg-white">
@@ -98,9 +99,9 @@ export async function PersonProfileView({ person }: { person: PersonProfile }) {
               <ul className="divide-y divide-line bg-white">
                 {matches.map(({ match, isStarter }) => (
                   <li key={match.slug} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <span className="font-semibold">
+                    <Link href={match.href} className="font-semibold text-ink">
                       {match.homeClub.shortName} {match.homeScore ?? ""}–{match.awayScore ?? ""} {match.awayClub.shortName}
-                    </span>
+                    </Link>
                     <span className="text-sm text-muted">
                       {match.kickoffAt ? formatKickoff(match.kickoffAt) : null} · {isStarter ? "Titular" : "Suplente"}
                     </span>

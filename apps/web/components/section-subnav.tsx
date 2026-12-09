@@ -4,21 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Container, cx } from "@azogues/ui";
 
-const ITEMS = [
-  { href: "/equipo/plantilla", label: "Plantilla", match: ["/equipo/plantilla", "/equipo/jugadores"] },
-  { href: "/equipo/cuerpo-tecnico", label: "Cuerpo técnico", match: ["/equipo/cuerpo-tecnico"] },
-  { href: "/equipo/cuerpo-medico", label: "Cuerpo médico", match: ["/equipo/cuerpo-medico"] },
-  { href: "/equipo/estadisticas", label: "Estadísticas", match: ["/equipo/estadisticas"] },
-];
+export interface SubnavItem {
+  href: string;
+  label: string;
+  /** Prefijos de ruta que marcan el ítem como activo. Sin ellos, solo coincide la ruta exacta. */
+  match?: string[];
+}
 
-export function TeamSubnav() {
+/** Submenú de sección (Equipo, Partidos…): franja de color bajo la cabecera, desplazable en móvil. */
+export function SectionSubnav({ label, items }: { label: string; items: SubnavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Primer equipo" className="bg-brand">
+    <nav aria-label={label} className="bg-brand">
       <Container>
         <ul className="-mx-4 flex overflow-x-auto px-4 tablet:mx-0 tablet:px-0">
-          {ITEMS.map((item) => {
-            const active = item.match.some((m) => pathname.startsWith(m));
+          {items.map((item) => {
+            const active = item.match ? item.match.some((m) => pathname.startsWith(m)) : pathname === item.href;
             return (
               <li key={item.href} className="shrink-0">
                 <Link
