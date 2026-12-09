@@ -58,6 +58,8 @@ try {
     "site_settings", "navigation", "home", "seasons", "teams", "clubs", "people_public", "squad_memberships",
     "player_season_stats", "competitions", "phases", "matches", "match_events", "lineups", "standings",
     "categories", "tags", "posts", "post_tags", "post_people",
+    "pages", "galleries", "gallery_items", "videos", "timeline_events", "academy_categories",
+    "products", "sponsors", "board_members",
   ];
   for (const t of tables) {
     try {
@@ -83,7 +85,23 @@ try {
   if (minors === 0) ok("Ningún menor expone su fecha de nacimiento");
   else fail(`${minors} menores muestran fecha de nacimiento`);
 
-  for (const t of ["people", "users", "form_submissions"]) {
+  const hiddenRows = [
+    ["páginas en borrador", sql`select count(*)::int as n from cms.pages where status <> 'published'`],
+    ["hitos de historia en borrador", sql`select count(*)::int as n from cms.timeline_events where status <> 'published'`],
+    ["productos en borrador", sql`select count(*)::int as n from cms.products where status <> 'published'`],
+    ["patrocinadores inactivos", sql`select count(*)::int as n from cms.sponsors where not is_active`],
+  ];
+  for (const [label, query] of hiddenRows) {
+    try {
+      const [{ n }] = await query;
+      if (n === 0) ok(`No se ven ${label}`);
+      else fail(`Se ven ${n} ${label}`);
+    } catch (e) {
+      fail(`${label}: ${e.message}`);
+    }
+  }
+
+  for (const t of ["people", "users", "form_submissions", "press_kits"]) {
     try {
       await sql`select 1 from ${sql("cms." + t)} limit 1`;
       fail(`cms.${t} es legible y no debería serlo`);

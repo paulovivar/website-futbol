@@ -3,7 +3,18 @@
  * Es la frontera entre el origen de datos y el resto del sitio: cuando llegue
  * Payload (F2), solo cambia quién llena estas tablas.
  */
-import type { ContentStatus, MatchEventType, MatchStatus, PlayerPosition, RichText, SquadRole } from "@azogues/domain";
+import type {
+  ContentStatus,
+  MatchEventType,
+  MatchStatus,
+  PageBlock,
+  PlayerPosition,
+  RichText,
+  SponsorTier,
+  SquadRole,
+  TimelineKind,
+  VideoKind,
+} from "@azogues/domain";
 
 export interface MenuItem {
   href: string;
@@ -220,6 +231,105 @@ export interface PostPersonRow {
   person_id: string;
 }
 
+// Entrega 4 ------------------------------------------------------------------
+
+export interface PageRow {
+  id: string;
+  title: string;
+  slug: string;
+  blocks: PageBlock[];
+  seo_title: string | null;
+  seo_description: string | null;
+  status: ContentStatus;
+  published_at: string | null;
+}
+
+export interface GalleryRow {
+  id: string;
+  title: string;
+  slug: string;
+  event_date: string | null;
+  cover_id: string | null;
+  related_match_id: string | null;
+  status: ContentStatus;
+  published_at: string | null;
+}
+
+export interface GalleryItemRow {
+  gallery_id: string;
+  media_id: string;
+  sort_order: number;
+  caption: string | null;
+}
+
+export interface VideoRow {
+  id: string;
+  title: string;
+  slug: string;
+  youtube_id: string;
+  kind: VideoKind;
+  description: string | null;
+  related_match_id: string | null;
+  status: ContentStatus;
+  published_at: string | null;
+}
+
+export interface TimelineEventRow {
+  id: string;
+  event_date: string;
+  title: string;
+  description: RichText | null;
+  kind: TimelineKind;
+  image_id: string | null;
+  status: ContentStatus;
+}
+
+export interface AcademyCategoryRow {
+  id: string;
+  team_id: string | null;
+  name: string;
+  slug: string;
+  min_age: number | null;
+  max_age: number | null;
+  schedule: Array<{ dia: string; hora: string; lugar: string }>;
+  enrollment_info: RichText | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  status: ContentStatus;
+}
+
+export interface ProductRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_id: string | null;
+  reference_price: number | string | null;
+  where_to_buy: string | null;
+  sort_order: number;
+  status: ContentStatus;
+}
+
+export interface SponsorRow {
+  id: string;
+  name: string;
+  tier: SponsorTier;
+  logo_mono_id: string | null;
+  logo_color_id: string | null;
+  website_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface BoardMemberRow {
+  id: string;
+  person_id: string;
+  position: string;
+  starts_on: string | null;
+  ends_on: string | null;
+  sort_order: number;
+}
+
 export interface Tables {
   site_settings: SiteSettingsRow;
   navigation: NavigationRow;
@@ -242,4 +352,13 @@ export interface Tables {
   posts: PostRow[];
   post_tags: PostTagRow[];
   post_people: PostPersonRow[];
+  pages: PageRow[];
+  galleries: GalleryRow[];
+  gallery_items: GalleryItemRow[];
+  videos: VideoRow[];
+  timeline_events: TimelineEventRow[];
+  academy_categories: AcademyCategoryRow[];
+  products: ProductRow[];
+  sponsors: SponsorRow[];
+  board_members: BoardMemberRow[];
 }

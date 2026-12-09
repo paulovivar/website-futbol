@@ -247,6 +247,124 @@ export interface Post extends PostSummary {
 }
 
 // ---------------------------------------------------------------------------
+// Entrega 4: B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores
+// ---------------------------------------------------------------------------
+
+/** Bloques de las páginas editables (cms.pages.blocks). */
+export type PageBlock =
+  | { type: "text"; text: string }
+  | { type: "heading"; text: string }
+  | { type: "list"; items: string[] }
+  | { type: "map"; lat: number; lng: number; label: string }
+  | { type: "prices"; items: Array<{ localidad: string; precio: number }> };
+
+export interface Page {
+  slug: string;
+  title: string;
+  blocks: PageBlock[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+}
+
+export type TimelineKind = "foundation" | "promotion" | "relegation" | "title" | "milestone" | "figure";
+
+export interface TimelineEvent {
+  date: string;
+  title: string;
+  description: RichText | null;
+  kind: TimelineKind;
+  image: MediaAsset | null;
+}
+
+export interface BoardMember extends PersonSummary {
+  position: string;
+  since: string | null;
+}
+
+export interface GallerySummary {
+  slug: string;
+  title: string;
+  date: string | null;
+  cover: MediaAsset | null;
+  photoCount: number;
+  href: string;
+}
+
+export interface Gallery extends GallerySummary {
+  photos: Array<{ image: MediaAsset; caption: string | null }>;
+  relatedMatch: MatchSummary | null;
+}
+
+export type VideoKind = "highlights" | "interview" | "press_conference" | "institutional" | "other";
+
+export interface Video {
+  slug: string;
+  title: string;
+  youtubeId: string;
+  kind: VideoKind;
+  description: string | null;
+  publishedAt: string;
+  relatedMatch: MatchSummary | null;
+}
+
+export interface AcademyCategory {
+  slug: string;
+  name: string;
+  minAge: number | null;
+  maxAge: number | null;
+  schedule: Array<{ dia: string; hora: string; lugar: string }>;
+  enrollment: RichText | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  /** Solo adultos: los juveniles no se publican en el MVP (LOPDP). */
+  coaches: SquadMember[];
+}
+
+export interface Product {
+  slug: string;
+  name: string;
+  description: string | null;
+  image: MediaAsset | null;
+  referencePrice: number | null;
+  whereToBuy: string | null;
+}
+
+export type SponsorTier = "principal" | "oficial" | "colaborador";
+
+export interface Sponsor {
+  name: string;
+  tier: SponsorTier;
+  logoMono: MediaAsset | null;
+  logoColor: MediaAsset | null;
+  websiteUrl: string | null;
+}
+
+export const SPONSOR_TIER_ORDER: readonly SponsorTier[] = ["principal", "oficial", "colaborador"];
+
+export const SPONSOR_TIER_LABEL: Record<SponsorTier, string> = {
+  principal: "Patrocinador principal",
+  oficial: "Patrocinadores oficiales",
+  colaborador: "Colaboradores",
+};
+
+export const VIDEO_KIND_LABEL: Record<VideoKind, string> = {
+  highlights: "Resúmenes",
+  interview: "Entrevistas",
+  press_conference: "Ruedas de prensa",
+  institutional: "Institucional",
+  other: "Otros",
+};
+
+export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
+  foundation: "Fundación",
+  promotion: "Ascenso",
+  relegation: "Descenso",
+  title: "Título",
+  milestone: "Hito",
+  figure: "Figura",
+};
+
+// ---------------------------------------------------------------------------
 // Etiquetas en español y orden de presentación
 // ---------------------------------------------------------------------------
 

@@ -2,7 +2,7 @@ import { Container } from "@azogues/ui";
 import type { MenuItem, SiteSettingsRow } from "@/lib/content/tables";
 import { NavLink } from "./nav-link";
 
-const SOCIAL_LABEL: Record<string, string> = {
+export const SOCIAL_LABEL: Record<string, string> = {
   instagram: "Instagram",
   facebook: "Facebook",
   tiktok: "TikTok",
@@ -26,7 +26,7 @@ export function SiteFooter({
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-16 bg-ink text-white">
+    <footer className="bg-ink text-white">
       <Container className="grid gap-10 py-12 tablet:grid-cols-2 desktop:grid-cols-4">
         <div>
           <p className="font-display text-2xl font-bold uppercase">{siteName}</p>

@@ -29,4 +29,10 @@
   .prose-club p {
     @apply mb-4 text-lg leading-relaxed;
   }
+  .prose-club ul {
+    @apply mb-6 space-y-2 text-lg leading-relaxed;
+  }
+  .prose-club h2 {
+    @apply mb-3;
+  }
 }

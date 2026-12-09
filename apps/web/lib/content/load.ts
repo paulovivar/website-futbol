@@ -98,7 +98,7 @@ const VISIBLE = visible();
 
 async function loadFromPostgres(url: string): Promise<Tables> {
   const sql = getClient(url);
-  // Las 21 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
+  // Las 30 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
   {
     const [
       settings,
@@ -122,6 +122,15 @@ async function loadFromPostgres(url: string): Promise<Tables> {
       posts,
       postTags,
       postPeople,
+      pages,
+      galleries,
+      galleryItems,
+      videos,
+      timeline,
+      academy,
+      products,
+      sponsors,
+      board,
     ] = await Promise.all([
         sql`select site_name, default_seo_title, default_seo_desc, social_links, contact from cms.site_settings limit 1`,
         sql`select main_menu, footer_menu, mobile_bar from cms.navigation limit 1`,
@@ -158,6 +167,27 @@ async function loadFromPostgres(url: string): Promise<Tables> {
             from cms.posts where ${sql.unsafe(VISIBLE)}`,
         sql`select post_id, tag_id from cms.post_tags`,
         sql`select post_id, person_id from cms.post_people`,
+        // Entrega 4. Las columnas date van como texto (YYYY-MM-DD): un Date
+        // de JavaScript las movería de día según la zona horaria.
+        sql`select id, title, slug, blocks, seo_title, seo_description, status, published_at
+            from cms.pages where ${sql.unsafe(VISIBLE)}`,
+        sql`select id, title, slug, event_date::text, cover_id, related_match_id, status, published_at
+            from cms.galleries where ${sql.unsafe(VISIBLE)}`,
+        sql`select i.gallery_id, i.media_id, i.sort_order, i.caption
+            from cms.gallery_items i join cms.galleries g on g.id = i.gallery_id
+            where ${sql.unsafe(visible("g"))}`,
+        sql`select id, title, slug, youtube_id, kind, description, related_match_id, status, published_at
+            from cms.videos where ${sql.unsafe(VISIBLE)}`,
+        sql`select id, event_date::text, title, description, kind, image_id, status
+            from cms.timeline_events where status = 'published'`,
+        sql`select id, team_id, name, slug, min_age, max_age, schedule, enrollment_info, contact_email, contact_phone, status
+            from cms.academy_categories where status = 'published'`,
+        sql`select id, name, slug, description, image_id, reference_price::float8 as reference_price, where_to_buy, sort_order, status
+            from cms.products where status = 'published'`,
+        sql`select id, name, tier, logo_mono_id, logo_color_id, website_url, sort_order, is_active
+            from cms.sponsors where is_active`,
+        sql`select id, person_id, position, starts_on::text, ends_on::text, sort_order
+            from cms.board_members where ends_on is null or ends_on >= current_date`,
       ]);
 
     return {
@@ -182,6 +212,15 @@ async function loadFromPostgres(url: string): Promise<Tables> {
       posts: toIso([...posts], "published_at") as unknown as Tables["posts"],
       post_tags: [...postTags] as unknown as Tables["post_tags"],
       post_people: [...postPeople] as unknown as Tables["post_people"],
+      pages: toIso([...pages], "published_at") as unknown as Tables["pages"],
+      galleries: toIso([...galleries], "published_at") as unknown as Tables["galleries"],
+      gallery_items: [...galleryItems] as unknown as Tables["gallery_items"],
+      videos: toIso([...videos], "published_at") as unknown as Tables["videos"],
+      timeline_events: [...timeline] as unknown as Tables["timeline_events"],
+      academy_categories: [...academy] as unknown as Tables["academy_categories"],
+      products: [...products] as unknown as Tables["products"],
+      sponsors: [...sponsors] as unknown as Tables["sponsors"],
+      board_members: [...board] as unknown as Tables["board_members"],
     };
   }
 }

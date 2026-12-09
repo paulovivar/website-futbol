@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { MATCH_STATUS_LABEL, OUTCOME_LABEL, matchOutcome, type MatchDetail } from "@azogues/domain";
 import { Container, SectionHeading, cx } from "@azogues/ui";
 import { RichText } from "@/components/rich-text";
-import { allMatchParams, getMatch, listPostsForMatch } from "@/lib/content/repository";
+import { allMatchParams, getMatch, getMatchMedia, listPostsForMatch } from "@/lib/content/repository";
 import { formatKickoff } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import { ClubCrest } from "@/modules/matches/club-crest";
 import { Lineup } from "@/modules/matches/lineup";
 import { MatchTimeline, ScorerList, scorers } from "@/modules/matches/match-events";
 import { Countdown } from "@/modules/matches/countdown";
+import { GalleryCard } from "@/modules/media/gallery-card";
+import { VideoCard } from "@/modules/media/video-card";
 import { NewsCard } from "@/modules/news/news-card";
 import { ShareLinks } from "@/modules/news/share-links";
 
@@ -73,7 +75,7 @@ export default async function PartidoPage({ params }: { params: Params }) {
   const match = await getMatch(temporada, slug);
   if (!match) notFound();
 
-  const posts = await listPostsForMatch(temporada, slug);
+  const [posts, media] = await Promise.all([listPostsForMatch(temporada, slug), getMatchMedia(temporada, slug)]);
   const finished = match.status === "finished";
   const outcome = matchOutcome(match);
   const hasLineup = match.lineup.starters.length > 0;
@@ -187,6 +189,28 @@ export default async function PartidoPage({ params }: { params: Params }) {
             <section aria-labelledby="alineacion">
               <SectionHeading id="alineacion">Alineación del Deportivo Azogues</SectionHeading>
               <Lineup starters={match.lineup.starters} bench={match.lineup.bench} />
+            </section>
+          ) : null}
+
+          {media.videos.length > 0 ? (
+            <section aria-labelledby="video-partido">
+              <SectionHeading id="video-partido">{media.videos.length === 1 ? "Video" : "Videos"}</SectionHeading>
+              <ul className="grid grid-cols-1 gap-6">
+                {media.videos.map((v) => (
+                  <li key={v.slug}>
+                    <VideoCard video={{ ...v, relatedMatch: null }} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {media.gallery ? (
+            <section aria-labelledby="galeria-partido">
+              <SectionHeading id="galeria-partido">Galería</SectionHeading>
+              <div className="max-w-md">
+                <GalleryCard gallery={media.gallery} />
+              </div>
             </section>
           ) : null}
 

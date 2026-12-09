@@ -3,8 +3,19 @@ import "server-only";
 import {
   MEDICAL_STAFF_ROLES,
   POSITION_ORDER,
+  SPONSOR_TIER_ORDER,
   TECHNICAL_STAFF_ROLES,
+  type AcademyCategory,
+  type BoardMember,
   type Category,
+  type Gallery,
+  type GallerySummary,
+  type Page,
+  type PageBlock,
+  type Product,
+  type Sponsor,
+  type TimelineEvent,
+  type Video,
   type Club,
   type Competition,
   type CompetitionPhase,
@@ -26,7 +37,7 @@ import {
 import { yearMonth } from "../format";
 import { isLive } from "../site";
 import { loadTables } from "./load";
-import type { ClubRow, MatchRow, MediaRow, PersonRow, PhaseRow, PostRow, Tables } from "./tables";
+import type { ClubRow, GalleryRow, MatchRow, MediaRow, PersonRow, PhaseRow, PostRow, Tables, VideoRow } from "./tables";
 
 // ---------------------------------------------------------------------------
 // Reglas de visibilidad (plan §4): se aplican aquí aunque el SQL ya filtre.
@@ -588,4 +599,219 @@ export async function allFirstTeamSlugs(kind: "players" | "staff"): Promise<stri
       .map((m) => m.person_id),
   );
   return t.people.filter((p) => ids.has(p.id) && isPublicAdult(p)).map((p) => p.slug);
+}
+
+// ---------------------------------------------------------------------------
+// Entrega 4: B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores
+// ---------------------------------------------------------------------------
+
+/** Contenido sin fecha de publicación (línea de tiempo, cantera, productos): solo «publicado». */
+function isPublished(row: { status: string }): boolean {
+  return row.status === "published";
+}
+
+function isValidBlock(b: unknown): b is PageBlock {
+  if (!b || typeof b !== "object") return false;
+  const block = b as Record<string, unknown>;
+  switch (block.type) {
+    case "text":
+    case "heading":
+      return typeof block.text === "string";
+    case "list":
+      return Array.isArray(block.items) && block.items.every((i) => typeof i === "string");
+    case "map":
+      return typeof block.lat === "number" && typeof block.lng === "number";
+    case "prices":
+      return Array.isArray(block.items);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Página editable de cms.pages (p. ej. "club/identidad"). Los bloques que el
+ * sitio no sabe pintar se descartan en vez de romper la página.
+ */
+export async function getPage(slug: string): Promise<Page | null> {
+  const t = await loadTables();
+  const row = t.pages.find((p) => p.slug === slug);
+  if (!row || !isVisible(row)) return null;
+  return {
+    slug: row.slug,
+    title: row.title,
+    blocks: (Array.isArray(row.blocks) ? row.blocks : []).filter(isValidBlock),
+    seoTitle: row.seo_title,
+    seoDescription: row.seo_description,
+  };
+}
+
+/** Línea de tiempo del club, de la fundación a hoy. */
+export async function getTimeline(): Promise<TimelineEvent[]> {
+  const t = await loadTables();
+  const media = index(t.media);
+  return t.timeline_events
+    .filter(isPublished)
+    .sort((a, b) => a.event_date.localeCompare(b.event_date))
+    .map((e) => ({
+      date: e.event_date,
+      title: e.title,
+      description: e.description,
+      kind: e.kind,
+      image: e.image_id ? mediaAsset(media.get(e.image_id)) : null,
+    }));
+}
+
+/** Directiva con mandato vigente. Solo personas publicadas (vista people_public). */
+export async function getBoard(): Promise<BoardMember[]> {
+  const t = await loadTables();
+  const people = index(t.people);
+  const today = new Date().toISOString().slice(0, 10);
+  return t.board_members
+    .filter((b) => b.ends_on === null || b.ends_on >= today)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((b) => ({ b, p: people.get(b.person_id) }))
+    .filter((x): x is { b: (typeof x)["b"]; p: PersonRow } => x.p !== undefined && isPublicAdult(x.p))
+    .map(({ b, p }) => ({ ...personSummary(t, p), position: b.position, since: b.starts_on }));
+}
+
+function gallerySummary(t: Tables, g: GalleryRow): GallerySummary {
+  return {
+    slug: g.slug,
+    title: g.title,
+    date: g.event_date,
+    cover: g.cover_id ? mediaAsset(t.media.find((m) => m.id === g.cover_id)) : null,
+    photoCount: t.gallery_items.filter((i) => i.gallery_id === g.id).length,
+    href: `/multimedia/galerias/${g.slug}`,
+  };
+}
+
+export async function listGalleries(limit?: number): Promise<GallerySummary[]> {
+  const t = await loadTables();
+  return t.galleries
+    .filter(isVisible)
+    .sort((a, b) => (b.event_date ?? "").localeCompare(a.event_date ?? "") || byNewest(a, b))
+    .slice(0, limit)
+    .map((g) => gallerySummary(t, g));
+}
+
+function relatedMatch(t: Tables, matchId: string | null): MatchSummary | null {
+  const row = matchId ? t.matches.find((m) => m.id === matchId) : undefined;
+  return row && isVisible(row) ? matchSummary(t, row) : null;
+}
+
+export async function getGallery(slug: string): Promise<Gallery | null> {
+  const t = await loadTables();
+  const row = t.galleries.find((g) => g.slug === slug);
+  if (!row || !isVisible(row)) return null;
+  const media = index(t.media);
+  const photos = t.gallery_items
+    .filter((i) => i.gallery_id === row.id)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((i) => ({ image: mediaAsset(media.get(i.media_id)), caption: i.caption }))
+    .filter((p): p is { image: MediaAsset; caption: string | null } => p.image !== null);
+  return { ...gallerySummary(t, row), photos, relatedMatch: relatedMatch(t, row.related_match_id) };
+}
+
+export async function allGallerySlugs(): Promise<string[]> {
+  return (await listGalleries()).map((g) => g.slug);
+}
+
+function video(t: Tables, v: VideoRow): Video | null {
+  if (!v.published_at || !/^[\w-]{6,20}$/.test(v.youtube_id)) return null;
+  return {
+    slug: v.slug,
+    title: v.title,
+    youtubeId: v.youtube_id,
+    kind: v.kind,
+    description: v.description,
+    publishedAt: v.published_at,
+    relatedMatch: relatedMatch(t, v.related_match_id),
+  };
+}
+
+export async function listVideos(limit?: number): Promise<Video[]> {
+  const t = await loadTables();
+  return t.videos
+    .filter(isVisible)
+    .sort(byNewest)
+    .map((v) => video(t, v))
+    .filter((v): v is Video => v !== null)
+    .slice(0, limit);
+}
+
+/** Galería y videos de un partido (requisitos: «cada partido enlaza a su galería y a su video»). */
+export async function getMatchMedia(seasonName: string, slug: string): Promise<{ gallery: GallerySummary | null; videos: Video[] }> {
+  const t = await loadTables();
+  const season = seasonByName(t, seasonName);
+  const match = season ? t.matches.find((m) => m.season_id === season.id && m.slug === slug) : undefined;
+  if (!match) return { gallery: null, videos: [] };
+  const gallery = t.galleries.find((g) => g.related_match_id === match.id && isVisible(g));
+  return {
+    gallery: gallery ? gallerySummary(t, gallery) : null,
+    videos: t.videos
+      .filter((v) => v.related_match_id === match.id && isVisible(v))
+      .sort(byNewest)
+      .map((v) => video(t, v))
+      .filter((v): v is Video => v !== null),
+  };
+}
+
+/**
+ * Categorías de la cantera. Muestra entrenadores (adultos publicados), nunca
+ * jugadores: los datos de menores solo se publican con autorización (V2).
+ */
+export async function getAcademyCategories(): Promise<AcademyCategory[]> {
+  const t = await loadTables();
+  const season = t.seasons.find((s) => s.is_current);
+  const people = index(t.people);
+  return t.academy_categories
+    .filter(isPublished)
+    .sort((a, b) => (b.max_age ?? 0) - (a.max_age ?? 0))
+    .map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      minAge: c.min_age,
+      maxAge: c.max_age,
+      schedule: Array.isArray(c.schedule) ? c.schedule : [],
+      enrollment: c.enrollment_info,
+      contactEmail: c.contact_email,
+      contactPhone: c.contact_phone,
+      coaches: t.squad_memberships
+        .filter((m) => m.team_id === c.team_id && m.season_id === season?.id && m.role !== "player")
+        .map((m) => ({ m, p: people.get(m.person_id) }))
+        .filter((x): x is { m: (typeof x)["m"]; p: PersonRow } => x.p !== undefined && isPublicAdult(x.p))
+        .sort((a, b) => TECHNICAL_STAFF_ROLES.indexOf(a.m.role) - TECHNICAL_STAFF_ROLES.indexOf(b.m.role))
+        .map(({ m, p }) => ({ ...personSummary(t, p), role: m.role, position: null, shirtNumber: null })),
+    }));
+}
+
+export async function getAcademyCategory(slug: string): Promise<AcademyCategory | null> {
+  return (await getAcademyCategories()).find((c) => c.slug === slug) ?? null;
+}
+
+export async function getProducts(): Promise<Product[]> {
+  const t = await loadTables();
+  const media = index(t.media);
+  return t.products
+    .filter(isPublished)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      image: p.image_id ? mediaAsset(media.get(p.image_id)) : null,
+      referencePrice: p.reference_price === null ? null : Number(p.reference_price),
+      whereToBuy: p.where_to_buy,
+    }));
+}
+
+/** Patrocinadores activos, por nivel y orden. */
+export async function getSponsors(): Promise<Sponsor[]> {
+  const t = await loadTables();
+  const media = index(t.media);
+  const logo = (id: string | null) => (id ? mediaAsset(media.get(id)) : null);
+  return t.sponsors
+    .filter((s) => s.is_active)
+    .sort((a, b) => SPONSOR_TIER_ORDER.indexOf(a.tier) - SPONSOR_TIER_ORDER.indexOf(b.tier) || a.sort_order - b.sort_order)
+    .map((s) => ({ name: s.name, tier: s.tier, logoMono: logo(s.logo_mono_id), logoColor: logo(s.logo_color_id), websiteUrl: s.website_url }));
 }

@@ -4,9 +4,9 @@ export function siteUrl(): string {
 
 /**
  * Secciones publicadas hasta ahora. Las demás entradas del menú existen en el
- * CMS pero llegan en entregas siguientes (F3: D → A → B/F/G/H/I).
+ * CMS pero llegan en la Entrega 5 (sala de prensa y legales).
  */
-const LIVE_SECTIONS = ["/noticias", "/equipo", "/partidos"];
+const LIVE_SECTIONS = ["/noticias", "/equipo", "/partidos", "/club", "/multimedia", "/cantera", "/aficion", "/patrocinadores"];
 
 export function isLive(href: string): boolean {
   return href === "/" || LIVE_SECTIONS.some((s) => href === s || href.startsWith(`${s}/`));

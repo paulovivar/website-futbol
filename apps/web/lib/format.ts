@@ -59,6 +59,23 @@ export function yearMonth(iso: string): { year: string; month: string } {
   return { year, month };
 }
 
+const plainDateFormatter = new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
+/**
+ * Fecha sin hora de la base ("2005-05-25") → "25 de mayo de 2005".
+ * Se formatea en UTC a mediodía para que ninguna zona horaria la mueva de día.
+ */
+export function formatPlainDate(date: string): string {
+  return plainDateFormatter.format(new Date(`${date}T12:00:00Z`));
+}
+
+const priceFormatter = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
+
+/** Precios en dólares (moneda de Ecuador): "$ 3,00". */
+export function formatPrice(value: number): string {
+  return priceFormatter.format(value);
+}
+
 /** Edad cumplida a una fecha de referencia. */
 export function ageOn(birthDate: string, reference = new Date()): number {
   const [y, m, d] = birthDate.split("-").map(Number) as [number, number, number];

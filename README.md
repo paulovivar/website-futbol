@@ -12,8 +12,8 @@ cómo poner el sitio en marcha, conectarlo a Supabase y **probarlo paso a paso**
 | --- | --- | --- |
 | 1 | Base del sitio, **E. Noticias**, **C. Primer equipo** | Lista para revisión del club |
 | 2 | **D. Partidos y tabla** | Lista para revisión del club |
-| 3 | A. Portada | Lista para revisión (galería y patrocinadores llegan con F e I) |
-| 4 | B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores | Pendiente |
+| 3 | **A. Portada** | Lista para revisión del club |
+| 4 | **B. Club**, **F. Multimedia**, **G. Cantera**, **H. Afición**, **I. Patrocinadores** | Lista para revisión del club (textos de ejemplo por validar) |
 | 5 | SEO, analítica y formularios | Pendiente |
 
 Las secciones aún no construidas aparecen en el menú como «(próximamente)» y no
@@ -137,7 +137,9 @@ En un proyecto vacío, ejecuta en el SQL Editor, en este orden:
 
 1. [supabase-esquema.sql](supabase-esquema.sql): crea el esquema `cms`.
 2. [supabase-seed.sql](supabase-seed.sql): datos de ejemplo (ficticios).
-3. [supabase-web-lector.sql](supabase-web-lector.sql): rol de solo lectura.
+3. [supabase-seed-entrega4.sql](supabase-seed-entrega4.sql): páginas de ejemplo de
+   la Entrega 4 (identidad, contacto, formación, hinchas, patrocinio).
+4. [supabase-web-lector.sql](supabase-web-lector.sql): rol de solo lectura.
 
 No expongas el esquema `cms` en la Data API (Settings → API → Exposed schemas).
 
@@ -150,8 +152,9 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 
 ### 4.1 Navegación general
 
-- [ ] En escritorio, el menú superior lleva a **Partidos**, **Noticias** y **Equipo**.
-  Club, Multimedia, Cantera y Afición aparecen atenuadas y no son enlaces.
+- [ ] En escritorio, las 7 entradas del menú superior son enlaces. En el pie, solo
+  **Sala de prensa** y **Privacidad** aparecen como «(próximamente)» (Entrega 5).
+- [ ] Sobre el pie de **todas** las páginas aparece la franja de patrocinadores.
 - [ ] En móvil (ancho de 375 px), aparece la barra inferior fija con Inicio,
   Partidos, Noticias, Equipo y «Más». «Más» despliega las demás secciones.
 - [ ] La sección actual se resalta en el menú.
@@ -168,7 +171,8 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] La rejilla de últimas noticias no repite la destacada (hasta 6).
 - [ ] Próximo partido con cuenta regresiva, junto a la tabla compacta con la
   fila del Deportivo Azogues resaltada.
-- [ ] Últimos 3 resultados y accesos rápidos (Calendario y Tabla).
+- [ ] Últimos 3 resultados, **galería reciente** (2 galerías) y 4 accesos rápidos
+  (Entradas, Calendario, Tabla, Tienda).
 - [ ] En móvil (375 px) no hay desplazamiento horizontal y la franja se lee
   en dos líneas por partido.
 - [ ] Sin carruseles automáticos ni ventanas emergentes.
@@ -217,6 +221,7 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
   - la crónica y la previa;
   - la alineación con el capitán (C), titulares y suplentes;
   - las incidencias (gol, amarilla, cambio, gol rival);
+  - el **video** resumen y la **galería** del partido;
   - la noticia del partido.
 - [ ] Un partido por jugar (`/partidos/2026/azogues-vs-juventud-tambo`) muestra la
   cuenta regresiva y el botón de entradas, sin crónica.
@@ -225,23 +230,64 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] `/partidos/competiciones` redirige a la única competición, que muestra
   formato, reglamento, tabla y próximos partidos.
 
-### 4.6 Privacidad y reglas de publicación
+### 4.6 Club, Multimedia, Cantera, Afición y Patrocinadores (Entrega 4)
+
+Los textos de Identidad, Contacto, Formación, Hinchas y Patrocina al club son
+**de ejemplo** y dicen «pendiente de validar»: la directiva debe reemplazarlos.
+
+- [ ] **Club** (`/club`): seis accesos y un submenú rojo con todas las páginas.
+  - `/club/historia`: línea de tiempo con **2 hitos** (fundación 2005 y descenso
+    2008). Los 2 hitos en borrador no aparecen. Palmarés y Figuras avisan que se
+    publicarán más adelante.
+  - `/club/directiva`: Presidente y Vicepresidenta, con «Desde el 1 de enero de 2025».
+  - `/club/instalaciones` y `/club/contacto`: botones **Cómo llegar** y **Ver mapa**
+    (no se incrusta un mapa: abren OpenStreetMap y Google Maps en otra ventana).
+  - `/club/contacto`: correos general, prensa y comercial, teléfono, dirección y horario.
+- [ ] **Multimedia** (`/multimedia`): galerías y videos recientes.
+  - Una galería abre el **visor a pantalla completa**: flechas ← →, botones
+    Anterior/Siguiente, deslizar en móvil, crédito «Foto: …» y **Esc** para cerrar
+    (el foco vuelve a la miniatura).
+  - `/multimedia/videos` agrupa por tipo (Resúmenes, Ruedas de prensa). El video
+    **no carga nada de YouTube hasta pulsar ▶**. Los IDs de ejemplo no son videos
+    reales: YouTube dirá «video no disponible», es lo esperado.
+- [ ] **Cantera** (`/cantera`): Sub-17 y Sub-15, más Proceso formativo.
+  - `/cantera/sub-17`: horarios, entrenador (Raúl Cárdenas), inscripciones y
+    contacto. **No aparece ningún jugador juvenil** (LOPDP).
+- [ ] **Afición** (`/aficion`): cuatro accesos y el próximo partido.
+  - `/aficion/entradas`: precios en dólares, puntos de venta, normas y el mismo
+    bloque de próximo partido que la portada.
+  - `/aficion/tienda`: **2 productos** con precio referencial y dónde comprar
+    (la gorra está en borrador y no aparece; no hay compra en línea).
+  - `/aficion/redes`: las 5 redes del club.
+- [ ] **Patrocinadores** (`/patrocinadores`): 3 patrocinadores por nivel
+  (principal, oficial, colaborador). «Transportes del Austro» está inactivo y no
+  aparece en ningún lado. `/patrocinadores/patrocina` muestra espacios, niveles
+  y el correo comercial.
+
+### 4.7 Privacidad y reglas de publicación
 
 Todos estos casos están en los datos de ejemplo **a propósito**:
 
 | Caso | URL | Esperado |
 | --- | --- | --- |
 | Noticia en borrador | `/noticias/2026/12/danny-cabrera-renueva-hasta-2027` | 404, y no aparece en ningún listado |
-| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.7) |
+| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.8) |
 | Jugador menor publicado (Sub-17) | `/equipo/jugadores/mateo-guaman` | 404: los menores no aparecen en el primer equipo |
 | Jugador menor en borrador | `/equipo/jugadores/joel-sinchi` | 404 |
 | Directivo (no es del primer equipo) | `/equipo/jugadores/hernan-palacios` | 404 |
 | Staff abierto como jugador | `/equipo/jugadores/fernando-ullauri` | Redirige a `/equipo/cuerpo-tecnico/fernando-ullauri` |
+| Juveniles de la cantera | `/cantera/sub-17` | Solo entrenadores; ningún jugador menor |
+| Página en borrador | `/legales/privacidad` | 404 (llega con la Entrega 5) |
+| Hitos de historia en borrador | `/club/historia` | No aparecen «Descenso a Segunda Categoría» ni «Lanzamiento del sitio» |
+| Producto en borrador | `/aficion/tienda` | No aparece «Gorra oficial» |
+| Patrocinador inactivo | `/patrocinadores` y pie | No aparece «Transportes del Austro» |
+| Categoría inexistente | `/cantera/sub-99` | 404 |
 
 - [ ] Con Supabase conectado, `pnpm db:check` confirma que el rol del sitio no
-  puede leer borradores, fechas de nacimiento de menores, usuarios ni formularios.
+  puede leer borradores (noticias, páginas, historia, productos), patrocinadores
+  inactivos, fechas de nacimiento de menores, usuarios, formularios ni el kit de prensa.
 
-### 4.7 Actualización del contenido (solo con Supabase conectado)
+### 4.8 Actualización del contenido (solo con Supabase conectado)
 
 Las páginas se regeneran solas cada cierto tiempo (ISR): **1 minuto** en
 Partidos y **5 minutos** en el resto. Prueba con `build` + `start`:
@@ -256,7 +302,7 @@ En modo `dev` el cambio se ve al recargar, sin esperar.
 > Hoy los cambios se hacen en el Table Editor. El panel de redacción (Payload
 > CMS) y la revalidación inmediata al publicar llegan con la fase F2 de plan.md.
 
-### 4.8 Accesibilidad (WCAG 2.2 AA)
+### 4.9 Accesibilidad (WCAG 2.2 AA)
 
 - [ ] Con **Tab** desde el inicio, el primer elemento es «Saltar al contenido»,
   y el foco siempre es visible (contorno amarillo).
@@ -282,9 +328,11 @@ En modo `dev` el cambio se ve al recargar, sin esperar.
 
 ```text
 apps/web/                 Sitio público (Next.js 16, App Router)
-  app/                    Rutas: noticias/, equipo/, partidos/
-  modules/                Código por módulo: news/, team/, matches/
-  components/             Cabecera, pie, menús, texto enriquecido
+  app/                    Rutas: noticias/, equipo/, partidos/, club/, multimedia/,
+                          cantera/, aficion/, patrocinadores/
+  modules/                Código por módulo: news/, team/, matches/, home/, media/,
+                          sponsors/, pages/ (páginas editables y portadas de sección)
+  components/             Cabecera, pie, menús, texto enriquecido, bloques de página
   lib/content/            Acceso a datos: load.ts (Supabase o JSON) y repository.ts
   scripts/check-db.mjs    Diagnóstico de conexión
 packages/domain/          Tipos y reglas del núcleo (partido, persona, noticia…)
@@ -316,11 +364,15 @@ cambie la fuente de datos.
 ## 8. Limitaciones conocidas
 
 - **Imágenes reales:** no hay medios cargados; se muestran las imágenes de respaldo de marca.
-- **Portada:** faltan la galería reciente (módulo F) y la franja de patrocinadores
-  (módulo I), que se suman en la Entrega 4. Los accesos rápidos a Entradas y
-  Tienda se ocultan hasta que exista la sección Afición.
-- **Galería y video de cada partido:** llegan con el módulo F. El minuto a minuto
-  en vivo y la tabla automática son de V2.
+- **Textos institucionales:** identidad, himno, formación, hinchas y patrocinio son
+  de ejemplo. El palmarés y las figuras se publican cuando el club los valide.
+- **Formularios** (contacto, patrocinio, acreditación), **sala de prensa** y
+  **páginas legales**: Entrega 5. Mientras tanto se muestran los correos.
+- **Videos:** los IDs de YouTube de ejemplo no existen.
+- **Cantera:** sin fichas de juveniles (V2, con autorización de los representantes).
+- **Tienda:** catálogo sin compra en línea (V3). El minuto a minuto en vivo y la
+  tabla automática son de V2.
 - **Edición de contenido:** se hace por ahora en el Table Editor de Supabase. El
   panel Payload CMS es de la fase F2.
-- **Control de versiones:** el repositorio aún no está en git.
+- **Control de versiones:** el repositorio está en git, pero el trabajo de las
+  entregas aún no tiene commit.

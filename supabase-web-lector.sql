@@ -13,8 +13,9 @@
 -- La contraseña NO se define aquí. Se pone desde el SQL Editor de Supabase:
 --   alter role web_lector with password '<contraseña larga y aleatoria>';
 --
--- Al publicar nuevos módulos (B, F, G, H, I) hay que añadir aquí el GRANT y
--- la política de cada tabla nueva que lea el sitio.
+-- Cada tabla nueva que lea el sitio necesita aquí su GRANT y su política.
+-- Siguen fuera, a propósito: users, form_submissions, press_kits y
+-- press_kit_files (la sala de prensa llega en la Entrega 5).
 -- =====================================================================
 
 create role web_lector with login noinherit nocreatedb nocreaterole nobypassrls connection limit 20;
@@ -90,6 +91,33 @@ create policy web_lector_lee on cms.post_tags    for select to web_lector using 
 create policy web_lector_lee on cms.post_people  for select to web_lector using (exists (select 1 from cms.posts p where p.id = post_id));
 create policy web_lector_lee on cms.match_events for select to web_lector using (exists (select 1 from cms.matches m where m.id = match_id));
 create policy web_lector_lee on cms.lineups      for select to web_lector using (exists (select 1 from cms.matches m where m.id = match_id));
+
+-- ---------------------------------------------------------------------
+-- Entrega 4: B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores
+-- ---------------------------------------------------------------------
+grant select (id, title, slug, blocks, seo_title, seo_description, status, published_at) on cms.pages to web_lector;
+grant select (id, title, slug, event_date, cover_id, related_match_id, status, published_at) on cms.galleries to web_lector;
+grant select (id, title, slug, youtube_id, kind, description, related_match_id, status, published_at) on cms.videos to web_lector;
+grant select (id, event_date, title, description, kind, image_id, status) on cms.timeline_events to web_lector;
+grant select (id, team_id, name, slug, min_age, max_age, schedule, enrollment_info, contact_email, contact_phone, status) on cms.academy_categories to web_lector;
+grant select (id, name, slug, description, image_id, reference_price, where_to_buy, sort_order, status) on cms.products to web_lector;
+grant select (id, name, tier, logo_mono_id, logo_color_id, website_url, sort_order, is_active) on cms.sponsors to web_lector;
+grant select (id, person_id, position, starts_on, ends_on, sort_order) on cms.board_members to web_lector;
+grant select on cms.gallery_items to web_lector;
+
+-- Con fecha de publicación: publicado, o programado cuya hora llegó.
+create policy web_lector_lee on cms.pages     for select to web_lector using (status in ('published', 'scheduled') and published_at <= now());
+create policy web_lector_lee on cms.galleries for select to web_lector using (status in ('published', 'scheduled') and published_at <= now());
+create policy web_lector_lee on cms.videos    for select to web_lector using (status in ('published', 'scheduled') and published_at <= now());
+-- Sin fecha de publicación: solo publicado.
+create policy web_lector_lee on cms.timeline_events    for select to web_lector using (status = 'published');
+create policy web_lector_lee on cms.academy_categories for select to web_lector using (status = 'published');
+create policy web_lector_lee on cms.products           for select to web_lector using (status = 'published');
+-- Patrocinadores activos y directivos con mandato vigente.
+create policy web_lector_lee on cms.sponsors      for select to web_lector using (is_active);
+create policy web_lector_lee on cms.board_members for select to web_lector using (ends_on is null or ends_on >= current_date);
+-- Fotos de una galería: heredan la visibilidad de la galería.
+create policy web_lector_lee on cms.gallery_items for select to web_lector using (exists (select 1 from cms.galleries g where g.id = gallery_id));
 
 -- ---------------------------------------------------------------------
 -- Personas: el rol NO lee cms.people; lee esta vista, que ya filtra lo

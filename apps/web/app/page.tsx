@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Container, EmptyState, SectionHeading } from "@azogues/ui";
-import { getHome, getLastResult, getNextMatch, getSiteSettings, getStandings, listMatches, listPosts } from "@/lib/content/repository";
+import { getHome, getLastResult, getNextMatch, getSiteSettings, getStandings, listGalleries, listMatches, listPosts } from "@/lib/content/repository";
 import { MatchStrip } from "@/modules/home/match-strip";
 import { QuickLinks } from "@/modules/home/quick-links";
 import { MatchCard } from "@/modules/matches/match-card";
+import { GalleryCard } from "@/modules/media/gallery-card";
 import { NextMatch } from "@/modules/matches/next-match";
 import { StandingsTable } from "@/modules/matches/standings-table";
 import { NewsCard } from "@/modules/news/news-card";
@@ -20,12 +21,12 @@ function ViewAll({ href, children }: { href: string; children: React.ReactNode }
 }
 
 /**
- * Portada (módulo A). Reúne E, C y D sin carruseles ni más de 10 bloques
- * (requisitos §Referentes). Galería reciente y franja de patrocinadores se
- * suman con los módulos F e I (Entrega 4).
+ * Portada (módulo A). Reúne E, C, D y F sin carruseles ni más de 10 bloques
+ * (requisitos §Referentes). La franja de patrocinadores (I) la pone el layout
+ * en todas las páginas.
  */
 export default async function HomePage() {
-  const [settings, home, next, last, results, tables, latest] = await Promise.all([
+  const [settings, home, next, last, results, tables, latest, galleries] = await Promise.all([
     getSiteSettings(),
     getHome(),
     getNextMatch(),
@@ -33,6 +34,7 @@ export default async function HomePage() {
     listMatches({ kind: "results", limit: 3 }),
     getStandings(),
     listPosts({ limit: 7 }),
+    listGalleries(3),
   ]);
   const featured = home.featured;
   const grid = latest.filter((p) => p.slug !== featured?.slug).slice(0, 6);
@@ -91,6 +93,21 @@ export default async function HomePage() {
               {results.map((m) => (
                 <li key={m.href}>
                   <MatchCard match={m} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {galleries.length > 0 ? (
+          <section aria-labelledby="galeria-reciente">
+            <SectionHeading id="galeria-reciente" action={<ViewAll href="/multimedia/galerias">Todas las galerías</ViewAll>}>
+              Galería reciente
+            </SectionHeading>
+            <ul className="grid grid-cols-1 gap-6 tablet:grid-cols-2 desktop:grid-cols-3">
+              {galleries.map((g) => (
+                <li key={g.slug}>
+                  <GalleryCard gallery={g} />
                 </li>
               ))}
             </ul>

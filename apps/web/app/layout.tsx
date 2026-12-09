@@ -3,8 +3,9 @@ import { Barlow_Condensed, Inter } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { MobileBar } from "@/components/mobile-bar";
-import { getNavigation, getSiteSettings } from "@/lib/content/repository";
+import { getNavigation, getSiteSettings, getSponsors } from "@/lib/content/repository";
 import { siteUrl } from "@/lib/site";
+import { SponsorStrip } from "@/modules/sponsors/sponsor-strip";
 import "./globals.css";
 
 // next/font descarga las fuentes en el build y las sirve desde el propio sitio (autoalojadas).
@@ -38,7 +39,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [navigation, settings] = await Promise.all([getNavigation(), getSiteSettings()]);
+  const [navigation, settings, sponsors] = await Promise.all([getNavigation(), getSiteSettings(), getSponsors()]);
 
   return (
     <html lang="es-EC" className={`${display.variable} ${sans.variable}`}>
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="contenido" className="flex-1" tabIndex={-1}>
           {children}
         </main>
+        <SponsorStrip sponsors={sponsors} />
         <SiteFooter siteName={settings.site_name} settings={settings} items={navigation.footer_menu} mainItems={navigation.main_menu} />
         <MobileBar items={navigation.mobile_bar} moreItems={[...navigation.main_menu, ...navigation.footer_menu]} />
       </body>
