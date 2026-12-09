@@ -24,6 +24,11 @@ export interface NavigationRow {
   mobile_bar: MenuItem[];
 }
 
+export interface HomeRow {
+  pinned_post_id: string | null;
+  quick_links: MenuItem[];
+}
+
 export interface MediaRow {
   id: string;
   filename: string;
@@ -218,6 +223,7 @@ export interface PostPersonRow {
 export interface Tables {
   site_settings: SiteSettingsRow;
   navigation: NavigationRow;
+  home: HomeRow;
   media: MediaRow[];
   seasons: SeasonRow[];
   teams: TeamRow[];

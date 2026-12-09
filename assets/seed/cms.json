@@ -1888,5 +1888,26 @@
       "points": 1,
       "updated_at": "2026-12-07T21:26:10Z"
     }
-  ]
+  ],
+  "home": {
+    "pinned_post_id": "cff2c0b6-e524-4ea2-82a7-671c52afa402",
+    "quick_links": [
+      {
+        "href": "/aficion/entradas",
+        "label": "Entradas"
+      },
+      {
+        "href": "/partidos/calendario",
+        "label": "Calendario"
+      },
+      {
+        "href": "/partidos/tabla",
+        "label": "Tabla"
+      },
+      {
+        "href": "/aficion/tienda",
+        "label": "Tienda"
+      }
+    ]
+  }
 }

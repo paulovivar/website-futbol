@@ -98,11 +98,12 @@ const VISIBLE = visible();
 
 async function loadFromPostgres(url: string): Promise<Tables> {
   const sql = getClient(url);
-  // Las 20 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
+  // Las 21 consultas van en paralelo pero por la misma conexión (max: 1): postgres.js las encola.
   {
     const [
       settings,
       navigation,
+      home,
       media,
       seasons,
       teams,
@@ -124,6 +125,7 @@ async function loadFromPostgres(url: string): Promise<Tables> {
     ] = await Promise.all([
         sql`select site_name, default_seo_title, default_seo_desc, social_links, contact from cms.site_settings limit 1`,
         sql`select main_menu, footer_menu, mobile_bar from cms.navigation limit 1`,
+        sql`select pinned_post_id, quick_links from cms.home limit 1`,
         sql`select id, filename, mime_type, width, height, alt, credit from cms.media where mime_type like 'image/%'`,
         sql`select id, name, starts_on::text, ends_on::text, is_current from cms.seasons`,
         sql`select id, name, slug, kind, sort_order from cms.teams`,
@@ -161,6 +163,7 @@ async function loadFromPostgres(url: string): Promise<Tables> {
     return {
       site_settings: settings[0] as unknown as Tables["site_settings"],
       navigation: navigation[0] as unknown as Tables["navigation"],
+      home: (home[0] ?? { pinned_post_id: null, quick_links: [] }) as unknown as Tables["home"],
       media: [...media] as unknown as Tables["media"],
       seasons: [...seasons] as unknown as Tables["seasons"],
       teams: [...teams] as unknown as Tables["teams"],

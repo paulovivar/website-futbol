@@ -24,6 +24,7 @@ import {
   type SquadRole,
 } from "@azogues/domain";
 import { yearMonth } from "../format";
+import { isLive } from "../site";
 import { loadTables } from "./load";
 import type { ClubRow, MatchRow, MediaRow, PersonRow, PhaseRow, PostRow, Tables } from "./tables";
 
@@ -151,6 +152,23 @@ export async function getSiteSettings() {
 
 export async function getNavigation() {
   return (await loadTables()).navigation;
+}
+
+// ---------------------------------------------------------------------------
+// A. Portada
+// ---------------------------------------------------------------------------
+
+/**
+ * Noticia destacada y accesos rápidos de la portada.
+ * La destacada es la fijada por el club (cms.home) si está visible; si no,
+ * la más reciente. Los accesos a secciones aún no publicadas se omiten.
+ */
+export async function getHome(): Promise<{ featured: PostSummary | null; quickLinks: Array<{ href: string; label: string }> }> {
+  const t = await loadTables();
+  const pinned = t.home?.pinned_post_id ? t.posts.find((p) => p.id === t.home.pinned_post_id) : undefined;
+  const featured = pinned && isVisible(pinned) ? postSummary(t, pinned) : ((await listPosts({ limit: 1 }))[0] ?? null);
+  const quickLinks = (t.home?.quick_links ?? []).filter((l) => typeof l?.href === "string" && typeof l?.label === "string" && isLive(l.href));
+  return { featured, quickLinks };
 }
 
 // ---------------------------------------------------------------------------

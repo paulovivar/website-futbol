@@ -55,7 +55,7 @@ try {
 
   console.log("\nTablas que lee el sitio:");
   const tables = [
-    "site_settings", "navigation", "seasons", "teams", "clubs", "people_public", "squad_memberships",
+    "site_settings", "navigation", "home", "seasons", "teams", "clubs", "people_public", "squad_memberships",
     "player_season_stats", "competitions", "phases", "matches", "match_events", "lineups", "standings",
     "categories", "tags", "posts", "post_tags", "post_people",
   ];

@@ -10,7 +10,7 @@ export function MobileBar({ items, moreItems }: { items: MenuItem[]; moreItems: 
   const rest = moreItems.filter((i) => !primary.has(i.href));
 
   return (
-    <nav aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink desktop:hidden">
+    <nav aria-label="Menú inferior" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink desktop:hidden">
       <ul className="grid grid-cols-5">
         {items.map((item) => (
           <li key={item.href}>

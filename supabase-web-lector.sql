@@ -46,6 +46,10 @@ create policy web_lector_lee on cms.standings           for select to web_lector
 create policy web_lector_lee on cms.categories          for select to web_lector using (true);
 create policy web_lector_lee on cms.tags                for select to web_lector using (true);
 
+-- Portada (Entrega 3, módulo A): noticia fijada y accesos rápidos.
+grant select (pinned_post_id, quick_links) on cms.home to web_lector;
+create policy web_lector_lee on cms.home for select to web_lector using (true);
+
 -- ---------------------------------------------------------------------
 -- Medios: solo columnas públicas (sin uploaded_by) y nunca documentos de
 -- consentimiento de menores.

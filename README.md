@@ -12,7 +12,7 @@ cómo poner el sitio en marcha, conectarlo a Supabase y **probarlo paso a paso**
 | --- | --- | --- |
 | 1 | Base del sitio, **E. Noticias**, **C. Primer equipo** | Lista para revisión del club |
 | 2 | **D. Partidos y tabla** | Lista para revisión del club |
-| 3 | A. Portada definitiva | Pendiente (la portada actual es provisional) |
+| 3 | A. Portada | Lista para revisión (galería y patrocinadores llegan con F e I) |
 | 4 | B. Club, F. Multimedia, G. Cantera, H. Afición, I. Patrocinadores | Pendiente |
 | 5 | SEO, analítica y formularios | Pendiente |
 
@@ -157,7 +157,23 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] La sección actual se resalta en el menú.
 - [ ] Una URL inexistente (`/no-existe`) muestra la página 404 en español.
 
-### 4.2 Noticias (módulo E)
+### 4.2 Portada (módulo A)
+
+- [ ] Bajo el menú, la franja muestra el **último resultado** (Gualaceo 2–1
+  Azogues, con «D» de derrota) y el **próximo partido** (Azogues vs. J. Tambo)
+  con fecha, hora y botón **Entradas**. Cada partido enlaza a su ficha.
+- [ ] La noticia destacada es la **fijada por el club** en `cms.home`
+  («Abiertas las inscripciones para la cantera 2027»). Si se quita la fijada,
+  pasa a destacarse la más reciente.
+- [ ] La rejilla de últimas noticias no repite la destacada (hasta 6).
+- [ ] Próximo partido con cuenta regresiva, junto a la tabla compacta con la
+  fila del Deportivo Azogues resaltada.
+- [ ] Últimos 3 resultados y accesos rápidos (Calendario y Tabla).
+- [ ] En móvil (375 px) no hay desplazamiento horizontal y la franja se lee
+  en dos líneas por partido.
+- [ ] Sin carruseles automáticos ni ventanas emergentes.
+
+### 4.3 Noticias (módulo E)
 
 - [ ] `/noticias` muestra **4 noticias**: una destacada grande y el resto en cuadrícula.
 - [ ] Los filtros por categoría funcionan. `/noticias/comunicados` muestra el comunicado de horarios.
@@ -171,7 +187,7 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] La URL sigue el formato `/noticias/2026/10/victoria-2-1-ante-union-canari`.
   Si se cambia el mes (`/noticias/2026/11/victoria-…`), da 404.
 
-### 4.3 Primer equipo (módulo C)
+### 4.4 Primer equipo (módulo C)
 
 - [ ] `/equipo` redirige a `/equipo/plantilla`.
 - [ ] La plantilla 2026 está agrupada en Arqueros, Defensas, Mediocampistas y Delanteros, con dorsal.
@@ -185,7 +201,7 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] `/equipo/estadisticas` muestra los rankings (goleadores, minutos, tarjetas) y la tabla completa.
   En móvil, la tabla se desplaza dentro de su recuadro, no toda la página.
 
-### 4.4 Partidos y tabla (módulo D)
+### 4.5 Partidos y tabla (módulo D)
 
 - [ ] `/partidos` muestra:
   - el **próximo partido** (Azogues vs. Juventud Tambo, domingo 13 de diciembre, 15:30, hora de Ecuador);
@@ -209,14 +225,14 @@ ficticios ([supabase-seed.sql](supabase-seed.sql)); la temporada vigente es 2026
 - [ ] `/partidos/competiciones` redirige a la única competición, que muestra
   formato, reglamento, tabla y próximos partidos.
 
-### 4.5 Privacidad y reglas de publicación
+### 4.6 Privacidad y reglas de publicación
 
 Todos estos casos están en los datos de ejemplo **a propósito**:
 
 | Caso | URL | Esperado |
 | --- | --- | --- |
 | Noticia en borrador | `/noticias/2026/12/danny-cabrera-renueva-hasta-2027` | 404, y no aparece en ningún listado |
-| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.6) |
+| Noticia programada para el 11 de diciembre de 2026, 12:00 (hora de Ecuador) | `/noticias/2026/12/convocatoria-para-recibir-a-juventud-tambo` | 404 hasta esa hora; después aparece sola (ver 4.7) |
 | Jugador menor publicado (Sub-17) | `/equipo/jugadores/mateo-guaman` | 404: los menores no aparecen en el primer equipo |
 | Jugador menor en borrador | `/equipo/jugadores/joel-sinchi` | 404 |
 | Directivo (no es del primer equipo) | `/equipo/jugadores/hernan-palacios` | 404 |
@@ -225,7 +241,7 @@ Todos estos casos están en los datos de ejemplo **a propósito**:
 - [ ] Con Supabase conectado, `pnpm db:check` confirma que el rol del sitio no
   puede leer borradores, fechas de nacimiento de menores, usuarios ni formularios.
 
-### 4.6 Actualización del contenido (solo con Supabase conectado)
+### 4.7 Actualización del contenido (solo con Supabase conectado)
 
 Las páginas se regeneran solas cada cierto tiempo (ISR): **1 minuto** en
 Partidos y **5 minutos** en el resto. Prueba con `build` + `start`:
@@ -240,7 +256,7 @@ En modo `dev` el cambio se ve al recargar, sin esperar.
 > Hoy los cambios se hacen en el Table Editor. El panel de redacción (Payload
 > CMS) y la revalidación inmediata al publicar llegan con la fase F2 de plan.md.
 
-### 4.7 Accesibilidad (WCAG 2.2 AA)
+### 4.8 Accesibilidad (WCAG 2.2 AA)
 
 - [ ] Con **Tab** desde el inicio, el primer elemento es «Saltar al contenido»,
   y el foco siempre es visible (contorno amarillo).
@@ -300,7 +316,9 @@ cambie la fuente de datos.
 ## 8. Limitaciones conocidas
 
 - **Imágenes reales:** no hay medios cargados; se muestran las imágenes de respaldo de marca.
-- **Portada:** es provisional; la definitiva es la Entrega 3.
+- **Portada:** faltan la galería reciente (módulo F) y la franja de patrocinadores
+  (módulo I), que se suman en la Entrega 4. Los accesos rápidos a Entradas y
+  Tienda se ocultan hasta que exista la sección Afición.
 - **Galería y video de cada partido:** llegan con el módulo F. El minuto a minuto
   en vivo y la tabla automática son de V2.
 - **Edición de contenido:** se hace por ahora en el Table Editor de Supabase. El

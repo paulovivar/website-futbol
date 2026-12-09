@@ -1,58 +1,103 @@
 import Link from "next/link";
-import { Container, SectionHeading } from "@azogues/ui";
-import { listPosts } from "@/lib/content/repository";
+import { Container, EmptyState, SectionHeading } from "@azogues/ui";
+import { getHome, getLastResult, getNextMatch, getSiteSettings, getStandings, listMatches, listPosts } from "@/lib/content/repository";
+import { MatchStrip } from "@/modules/home/match-strip";
+import { QuickLinks } from "@/modules/home/quick-links";
+import { MatchCard } from "@/modules/matches/match-card";
+import { NextMatch } from "@/modules/matches/next-match";
+import { StandingsTable } from "@/modules/matches/standings-table";
 import { NewsCard } from "@/modules/news/news-card";
 
-export const revalidate = 300;
+// Lleva datos de partido: misma frecuencia que /partidos.
+export const revalidate = 60;
+
+function ViewAll({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="font-semibold text-brand">
+      {children}
+    </Link>
+  );
+}
 
 /**
- * Portada PROVISIONAL. La portada definitiva (módulo A: próximo partido,
- * último resultado, mini tabla, galería, patrocinadores) es la Entrega 3, en
- * S8, cuando existan los módulos D y F que reúne.
+ * Portada (módulo A). Reúne E, C y D sin carruseles ni más de 10 bloques
+ * (requisitos §Referentes). Galería reciente y franja de patrocinadores se
+ * suman con los módulos F e I (Entrega 4).
  */
 export default async function HomePage() {
-  const posts = await listPosts({ limit: 3 });
+  const [settings, home, next, last, results, tables, latest] = await Promise.all([
+    getSiteSettings(),
+    getHome(),
+    getNextMatch(),
+    getLastResult(),
+    listMatches({ kind: "results", limit: 3 }),
+    getStandings(),
+    listPosts({ limit: 7 }),
+  ]);
+  const featured = home.featured;
+  const grid = latest.filter((p) => p.slug !== featured?.slug).slice(0, 6);
+  const table = tables[0];
 
   return (
     <>
-      <section className="bg-ink text-white">
-        <Container className="py-12 desktop:py-20">
-          <p className="font-display text-sm font-semibold uppercase tracking-widest text-accent">Sitio oficial</p>
-          <h1 className="mt-2 max-w-3xl font-display text-5xl font-bold uppercase leading-none tablet:text-6xl">
-            Deportivo Azogues
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/85">Los Guacamayos de Azogues. Nuestro equipo, nuestra cantera, nuestra ciudad.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/noticias" className="inline-flex min-h-12 items-center bg-brand px-6 font-display text-lg font-semibold uppercase text-white no-underline hover:bg-brand-dark">
-              Últimas noticias
-            </Link>
-            <Link href="/equipo/plantilla" className="inline-flex min-h-12 items-center border-2 border-white px-6 font-display text-lg font-semibold uppercase text-white no-underline hover:bg-white hover:text-ink">
-              Conoce la plantilla
-            </Link>
-          </div>
-        </Container>
-      </section>
+      <h1 className="sr-only">{settings.site_name}: sitio oficial</h1>
+      <MatchStrip last={last} next={next} />
 
-      <Container className="py-10">
-        <section aria-labelledby="ultimas">
-          <SectionHeading
-            id="ultimas"
-            action={
-              <Link href="/noticias" className="font-semibold text-brand">
-                Ver todas
-              </Link>
-            }
-          >
-            Últimas noticias
-          </SectionHeading>
-          <ul className="grid gap-6 tablet:grid-cols-2 desktop:grid-cols-3">
-            {posts.map((post) => (
-              <li key={post.slug}>
-                <NewsCard post={post} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      <Container className="grid grid-cols-1 gap-14 py-8 desktop:py-10">
+        {featured ? (
+          <section aria-labelledby="destacada">
+            <h2 id="destacada" className="sr-only">
+              Noticia destacada
+            </h2>
+            <NewsCard post={featured} featured headingLevel="h3" />
+          </section>
+        ) : (
+          <EmptyState title="Aún no hay noticias publicadas" />
+        )}
+
+        {grid.length > 0 ? (
+          <section aria-labelledby="ultimas">
+            <SectionHeading id="ultimas" action={<ViewAll href="/noticias">Todas las noticias</ViewAll>}>
+              Últimas noticias
+            </SectionHeading>
+            <ul className="grid grid-cols-1 gap-6 tablet:grid-cols-2 desktop:grid-cols-3">
+              {grid.map((post) => (
+                <li key={post.slug}>
+                  <NewsCard post={post} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-10 desktop:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {next ? <NextMatch match={next} /> : null}
+          {table ? (
+            <section aria-labelledby="mini-tabla">
+              <SectionHeading id="mini-tabla" action={<ViewAll href="/partidos/tabla">Tabla completa</ViewAll>}>
+                Posiciones
+              </SectionHeading>
+              <StandingsTable table={table} compact captionId="mini-tabla-caption" />
+            </section>
+          ) : null}
+        </div>
+
+        {results.length > 0 ? (
+          <section aria-labelledby="resultados">
+            <SectionHeading id="resultados" action={<ViewAll href="/partidos/resultados">Todos los resultados</ViewAll>}>
+              Últimos resultados
+            </SectionHeading>
+            <ul className="grid grid-cols-1 gap-3 desktop:grid-cols-3">
+              {results.map((m) => (
+                <li key={m.href}>
+                  <MatchCard match={m} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <QuickLinks links={home.quickLinks} />
       </Container>
     </>
   );
