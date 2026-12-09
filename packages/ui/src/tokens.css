@@ -1,0 +1,31 @@
+/*
+ * Tokens de diseño — Deportivo Azogues
+ *
+ * PROVISIONALES: el manual de marca digital (F0, S2) aún no está aprobado.
+ * Cuando la directiva valide los colores HEX oficiales, se cambian SOLO aquí.
+ * Contrastes comprobados para WCAG 2.2 AA (4,5:1 en texto normal):
+ *   brand  #A3161E sobre blanco  ≈ 7,8:1  → apto para texto y botones
+ *   muted  #575D69 sobre blanco  ≈ 6,6:1  → apto para texto secundario
+ *   accent #F4B400 sobre ink     ≈ 10:1   → solo sobre fondos oscuros o como relleno
+ */
+@theme {
+  --color-brand: #a3161e;
+  --color-brand-dark: #6e0f14;
+  --color-brand-tint: #fbeaea;
+  --color-accent: #f4b400;
+  --color-ink: #15171c;
+  --color-muted: #575d69;
+  --color-surface: #f7f6f3;
+  --color-line: #e3e1dc;
+  --color-win: #166534;
+  --color-draw: #575d69;
+  --color-loss: #a3161e;
+
+  /* Familias: condensada para titulares y dorsales, sans serif para el cuerpo.
+     Las variables --font-display-src y --font-sans-src las define next/font. */
+  --font-display: var(--font-display-src), "Arial Narrow", system-ui, sans-serif;
+  --font-sans: var(--font-sans-src), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --breakpoint-tablet: 641px;
+  --breakpoint-desktop: 1025px;
+}
